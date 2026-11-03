@@ -11,7 +11,7 @@ const t = (en: string, zh: string): LocalizedText => ({ en, zh });
 
 // The date DFO last edited each region's page, region 2 included.
 export const sourceModified: Record<string, string> = {
-  "1": "2026-10-05",
+  "1": "2026-11-03",
   "2": "2026-11-02",
   "3": "2026-08-14",
   "4": "2025-04-01",
@@ -294,6 +294,19 @@ const noticeList: FisheryNotice[] = [
       "Variation Order Number: 2026-RFQ-437 in effect.",
     ],
   },
+  {
+    id: "FN1196",
+    url: "https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=373142&ID=all",
+    subject: "FN1196-RECREATIONAL - Salmon - Chum - Cowichan River - Region 1 - Opening - Effective November 4, 2026",
+    sent: "2026-11-03",
+    order: [
+      "Effective 00:01 hours November 4, 2026, until 23:59 hours December 31, 2026, the daily limit for Chum Salmon is two (2) per day. These measures apply to the following waters:",
+      "In the Cowichan River from 66 Mile Trestle downstream to the white triangle boundary sign located in Sandy Pool Regional Park.",
+      "Effective 00:01 hours November 16, 2026, until 23:59 hours December 31, 2026, the daily limit for Chum Salmon is two (2) per day. These measures apply to the following waters:",
+      "In the Cowichan River from the white triangle boundary sign located in Sandy Pool Regional Park, downstream to the tidal boundary.",
+      "Variation Order: 2026-RFQ-480 in effect.",
+    ],
+  },
 ];
 
 export const fisheryNotices: Record<string, FisheryNotice> = Object.fromEntries(
@@ -506,7 +519,7 @@ export const generatedSpots: FishingSpot[] = [
     rules: [
       { species: ["All"], season: t("Sep 1 to July 14", "9月1日–7月14日"), regulation: t("Open for salmon catch and release", "可垂钓三文鱼，但须钓获即放"), kind: "release", start: [9, 1], end: [7, 14] },
       { species: ["Coho"], season: t("Nov 1 to Dec 31", "11月1日–12月31日"), regulation: t("1 per day", "每日 1 条"), kind: "retain", start: [11, 1], end: [12, 31] },
-      { species: ["Chum"], season: t("To be determined", "待定"), regulation: t("To be determined", "待定"), kind: "pending" },
+      { species: ["Chum"], season: t("Nov 4 to Dec 31", "11月4日–12月31日"), regulation: t("2 per day FN1196", "每日 2 条（FN1196）"), kind: "retain", start: [11, 4], end: [12, 31] },
     ],
   },
   {
@@ -517,7 +530,7 @@ export const generatedSpots: FishingSpot[] = [
     rules: [
       { species: ["All"], season: t("Sep 1 to Nov 15", "9月1日–11月15日"), regulation: t("No fishing", "禁止垂钓"), kind: "closed", start: [9, 1], end: [11, 15] },
       { species: ["Coho"], season: t("Nov 16 to Dec 31", "11月16日–12月31日"), regulation: t("1 per day", "每日 1 条"), kind: "retain", start: [11, 16], end: [12, 31] },
-      { species: ["Chum"], season: t("To be determined", "待定"), regulation: t("To be determined", "待定"), kind: "pending" },
+      { species: ["Chum"], season: t("Nov 16 to Dec 31", "11月16日–12月31日"), regulation: t("2 per day FN1196", "每日 2 条（FN1196）"), kind: "retain", start: [11, 16], end: [12, 31] },
     ],
   },
   {
