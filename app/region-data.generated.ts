@@ -11,8 +11,8 @@ const t = (en: string, zh: string): LocalizedText => ({ en, zh });
 
 // The date DFO last edited each region's page, region 2 included.
 export const sourceModified: Record<string, string> = {
-  "1": "2026-11-03",
-  "2": "2026-11-02",
+  "1": "2026-11-06",
+  "2": "2026-11-06",
   "3": "2026-08-14",
   "4": "2025-04-01",
   "5": "2016-10-18",
@@ -24,7 +24,7 @@ export const sourceModified: Record<string, string> = {
 // Region 2's rules are transcribed by hand, so CI watches this hash of its
 // published table to catch an edit that no generator would pick up.
 export const handWrittenFingerprints: Record<string, string> = {
-  "2": "ccf0a0c573e779b3",
+  "2": "d1a0f0ddbd7707f9",
 };
 
 // The fishery notices the tables cite by number, every region included.
@@ -305,6 +305,17 @@ const noticeList: FisheryNotice[] = [
       "Effective 00:01 hours November 16, 2026, until 23:59 hours December 31, 2026, the daily limit for Chum Salmon is two (2) per day. These measures apply to the following waters:",
       "In the Cowichan River from the white triangle boundary sign located in Sandy Pool Regional Park, downstream to the tidal boundary.",
       "Variation Order: 2026-RFQ-480 in effect.",
+    ],
+  },
+  {
+    id: "FN1216",
+    url: "https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=373592&ID=all",
+    subject: "FN1216-RECREATIONAL - Salmon - Chum - Nanaimo River - Region 1 - Opening - Effective November 7, 2026",
+    sent: "2026-11-06",
+    order: [
+      "Effective 00:01 hours November 7, 2026, until 23:59 hours December 31, 2026, the daily limit for Chum Salmon is four (4) per day. These measures apply to the following waters:",
+      "Nanaimo River from the upstream side of the Cedar Road Bridge, upstream to the downstream side of the Highway 1 overpass.",
+      "Variation Order: 2026-RFQ-485 in effect.",
     ],
   },
 ];
@@ -652,7 +663,8 @@ export const generatedSpots: FishingSpot[] = [
     area: t("from the upstream side of the Cedar Road Bridge, upstream to the downstream side of the Highway 1 overpass", "from the upstream side of the Cedar Road Bridge, upstream to the downstream side of the Highway 1 overpass"),
     rules: [
       { species: ["Coho"], season: t("Oct 16 to Dec 31", "10月16日–12月31日"), regulation: t("4 per day, hatchery marked only FN0952", "每日 4 条，且须有孵化场标记（FN0952）"), kind: "retain", start: [10, 16], end: [12, 31] },
-      { species: ["Chum"], season: t("Nov 1 to Dec 31", "11月1日–12月31日"), regulation: t("2 per day", "每日 2 条"), kind: "retain", start: [11, 1], end: [12, 31] },
+      { species: ["Chum"], season: t("Nov 1 to Nov 6", "11月1日–11月6日"), regulation: t("2 per day", "每日 2 条"), kind: "retain", start: [11, 1], end: [11, 6] },
+      { species: ["Chum"], season: t("Nov 7 to Dec 31", "11月7日–12月31日"), regulation: t("4 per day FN1216", "每日 4 条（FN1216）"), kind: "retain", start: [11, 7], end: [12, 31] },
     ],
   },
   {
