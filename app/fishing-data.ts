@@ -128,6 +128,7 @@ export const region2Spots: FishingSpot[] = [
       rule("Chinook", "Sep 1–Nov 30", "9月1日–11月30日", "1 per day", "每日 1 条", "retain", [9, 1], [11, 30]),
       rule("Coho", "Sep 1–Sep 30", "9月1日–9月30日", "Non-retention", "不得保留，钓获即放", "release", [9, 1], [9, 30]),
       rule("Coho", "Oct 1–Dec 31", "10月1日–12月31日", "1 hatchery-marked per day", "每日 1 条有孵化场标记的鱼", "retain", [10, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -141,6 +142,7 @@ export const region2Spots: FishingSpot[] = [
     coordinates: [49.2305, -122.663],
     rules: [
       rule("Coho", "Oct 1–Dec 31", "10月1日–12月31日", "1 hatchery-marked per day", "每日 1 条有孵化场标记的鱼", "retain", [10, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -163,6 +165,7 @@ export const region2Spots: FishingSpot[] = [
     rules: [
       rule("All", "Apr 1–Mar 31", "4月1日–次年3月31日", "Bait ban", "禁止使用鱼饵", "gear", undefined, undefined, true),
       rule("Coho", "Sep 15–Jan 31", "9月15日–次年1月31日", "1 hatchery-marked per day", "每日 1 条有孵化场标记的鱼", "retain", [9, 15], [1, 31]),
+      rule("Chum", "Oct 30–Dec 31", "10月30日–12月31日", "Non-retention FN1167", "不得保留，钓获即放（FN1167）", "release", [10, 30], [12, 31]),
     ],
   },
   {
@@ -203,6 +206,7 @@ export const region2Spots: FishingSpot[] = [
     rules: [
       rule("All", "Apr 1–Mar 31", "4月1日–次年3月31日", "Bait ban", "禁止使用鱼饵", "gear", undefined, undefined, true),
       rule("Coho", "Sep 15–Jan 31", "9月15日–次年1月31日", "1 per day, hatchery-marked only", "每日 1 条，仅限有孵化场标记的鱼", "retain", [9, 15], [1, 31]),
+      rule("Chum", "Oct 30–Dec 31", "10月30日–12月31日", "Non-retention FN1167", "不得保留，钓获即放（FN1167）", "release", [10, 30], [12, 31]),
     ],
   },
   {
@@ -219,6 +223,7 @@ export const region2Spots: FishingSpot[] = [
       rule("Chinook", "Sep 1–Dec 31", "9月1日–12月31日", "4 per day, only 1 over 62 cm", "每日 4 条，其中超过 62 厘米的最多 1 条", "retain", [9, 1], [12, 31]),
       rule("Coho", "Jun 1–Aug 31", "6月1日–8月31日", "Non-retention", "不得保留，钓获即放", "release", [6, 1], [8, 31]),
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day", "每日 4 条有孵化场标记的鱼", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -236,6 +241,7 @@ export const region2Spots: FishingSpot[] = [
       rule("Chinook", "Sep 1–Dec 31", "9月1日–12月31日", "4 per day, only 2 over 62 cm", "每日 4 条，其中超过 62 厘米的最多 2 条", "retain", [9, 1], [12, 31]),
       rule("Coho", "Jul 1–Aug 31", "7月1日–8月31日", "Non-retention", "不得保留，钓获即放", "release", [7, 1], [8, 31]),
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day", "每日 4 条有孵化场标记的鱼", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -269,6 +275,32 @@ export const region2Spots: FishingSpot[] = [
     rules: [
       rule("All", "Apr 1 until further notice", "4月1日起，直至另行通知", "No fishing for salmon", "禁止垂钓三文鱼", "closed", undefined, undefined, true),
     ],
+    notes: [
+      t(
+        "Between Mission and the Highway 1 Bridge at Hope, DFO has reopened hatchery-marked coho (FN1217) and chum (FN1179) for November; see the next Fraser River row. Every other salmon stays closed.",
+        "Mission 至 Hope 的 Highway 1 大桥之间，DFO 已在 11 月重新开放有孵化场标记的银鲑（FN1217）和狗鲑（FN1179），见下一条 Fraser River；其他三文鱼仍然禁钓。",
+      ),
+    ],
+  },
+  {
+    id: "fraser-mission-hope",
+    region: "2",
+    water: t("Fraser River", "Fraser River"),
+    area: t(
+      "Non-tidal mainstem from the downstream side of the CPR Bridge at Mission up to the Highway 1 Bridge at Hope",
+      "Fraser River 非潮水主河道，从 Mission CPR 铁路桥下游侧起，向上游至 Hope 的 Highway 1 大桥",
+    ),
+    coordinates: [49.214, -121.94],
+    rules: [
+      rule("Coho", "Nov 7–Nov 30", "11月7日–11月30日", "2 per day, hatchery-marked only FN1217", "每日 2 条，仅限有孵化场标记的鱼（FN1217）", "retain", [11, 7], [11, 30]),
+      rule("Chum", "Nov 3–Nov 30", "11月3日–11月30日", "2 per day FN1179", "每日 2 条（FN1179）", "retain", [11, 3], [11, 30]),
+    ],
+    notes: [
+      t(
+        "FN1217: from Nov 7 to Nov 30 you must not use bait when fishing for salmon here. DFO set both openings to fit around the Interior Fraser steelhead rolling-window closures.",
+        "FN1217：11月7日至11月30日在此垂钓三文鱼时禁止使用鱼饵。两次开放的日期都是按内陆 Fraser 虹鳟的滚动禁渔窗口安排的。",
+      ),
+    ],
   },
   {
     id: "harrison-upper",
@@ -278,6 +310,7 @@ export const region2Spots: FishingSpot[] = [
     coordinates: [49.295, -121.938],
     rules: [
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day", "每日 4 条有孵化场标记的鱼", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -288,6 +321,7 @@ export const region2Spots: FishingSpot[] = [
     coordinates: [49.252, -121.95],
     rules: [
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day", "每日 4 条有孵化场标记的鱼", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -359,6 +393,7 @@ export const region2Spots: FishingSpot[] = [
     rules: [
       rule("All", "Apr 1–Mar 31", "4月1日–次年3月31日", "Bait ban", "禁止使用鱼饵", "gear", undefined, undefined, true),
       rule("Coho", "Sep 15–Jan 31", "9月15日–次年1月31日", "1 per day, hatchery-marked only", "每日 1 条，仅限有孵化场标记的鱼", "retain", [9, 15], [1, 31]),
+      rule("Chum", "Oct 30–Dec 31", "10月30日–12月31日", "Non-retention FN1167", "不得保留，钓获即放（FN1167）", "release", [10, 30], [12, 31]),
     ],
   },
   {
@@ -385,6 +420,17 @@ export const region2Spots: FishingSpot[] = [
     ],
   },
   {
+    id: "nicomen-dewdney",
+    region: "2",
+    water: t("Nicomen (including Dewdney) Slough", "Nicomen Slough（包括 Dewdney Slough）"),
+    area: t("From the Highway 7 bridge at Dewdney downstream to the Fraser River", "从 Dewdney 的 Highway 7 大桥向下游至 Fraser River"),
+    coordinates: [49.163, -122.19],
+    sourceAnchor: "nicomen",
+    rules: [
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
+    ],
+  },
+  {
     id: "norrish",
     region: "2",
     water: t("Norrish (Suicide) Creek", "Norrish（Suicide）Creek"),
@@ -404,6 +450,7 @@ export const region2Spots: FishingSpot[] = [
       rule("Chinook", "Sep 1–Nov 30", "9月1日–11月30日", "1 per day", "每日 1 条", "retain", [9, 1], [11, 30]),
       rule("Chinook", "Dec 1–Dec 31", "12月1日–12月31日", "Non-retention", "不得保留，钓获即放", "release", [12, 1], [12, 31]),
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "1 hatchery-marked per day", "每日 1 条有孵化场标记的鱼", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
   {
@@ -415,6 +462,7 @@ export const region2Spots: FishingSpot[] = [
     rules: [
       rule("All", "Apr 1–Mar 31", "4月1日–次年3月31日", "Bait ban", "禁止使用鱼饵", "gear", undefined, undefined, true),
       rule("Coho", "Sep 15–Jan 31", "9月15日–次年1月31日", "1 per day, hatchery-marked only", "每日 1 条，仅限有孵化场标记的鱼", "retain", [9, 15], [1, 31]),
+      rule("Chum", "Oct 30–Dec 31", "10月30日–12月31日", "Non-retention FN1167", "不得保留，钓获即放（FN1167）", "release", [10, 30], [12, 31]),
     ],
   },
   {
@@ -428,6 +476,7 @@ export const region2Spots: FishingSpot[] = [
     coordinates: [49.19605, -122.40781],
     rules: [
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day, only 2 over 35 cm", "每日 4 条有孵化场标记的鱼，其中超过 35 厘米的最多 2 条", "retain", [9, 1], [12, 31]),
+      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
     ],
   },
 ];

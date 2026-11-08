@@ -45,7 +45,7 @@ test("a fetched notice is the one its number names", () => {
 test("hands each rule the notices it cites, Region 2 included", () => {
   const region2 = fishingSpots.filter((spot) => spot.region === "2").flatMap((spot) => spot.rules);
   const ids = region2.flatMap((rule) => noticesFor(rule).map((notice) => notice.id));
-  for (const id of ["FN0960", "FN0961", "FN1008"]) assert.ok(ids.includes(id), `${id} reaches Region 2`);
+  for (const id of ["FN0960", "FN0961", "FN1008", "FN1122", "FN1167", "FN1179", "FN1217"]) assert.ok(ids.includes(id), `${id} reaches Region 2`);
 
   const stamp = fishingSpots
     .flatMap((spot) => spot.rules)

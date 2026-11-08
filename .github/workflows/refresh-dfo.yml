@@ -2,7 +2,7 @@
 # pushes it, so the published rules never sit behind the source.
 #
 # Nothing is committed unless the full suite passes on the refreshed data. The
-# suite asserts floors—150+ waters, 250+ rules, all eight regions, 26 for
+# suite asserts floors—150+ waters, 250+ rules, all eight regions, 28 for
 # Region 2—so a DFO markup change that collapses the parser fails the run
 # instead of deploying an empty table.
 name: Refresh DFO tables

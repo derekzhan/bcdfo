@@ -313,6 +313,23 @@ export const waterwaySpecs = [
     },
   },
   {
+    id: "fraser-mission-hope",
+    channel: { names: ["Fraser River"], bbox: [49.08, -122.36, 49.42, -121.4] },
+    from: {
+      kind: "crossing",
+      selector: 'way["railway"]',
+      bbox: [49.118, -122.305, 49.132, -122.293],
+      label: bilingual("CPR Bridge at Mission (downstream side)", "Mission CPR 铁路桥（下游侧）"),
+    },
+    to: {
+      kind: "crossing",
+      // OSM tags the Trans-Canada "TCH 1"; the crossing at Hope is the Fraser Bridge.
+      selector: 'way["highway"]["bridge"]["ref"="TCH 1"]',
+      bbox: [49.38, -121.457, 49.39, -121.445],
+      label: bilingual("Highway 1 Bridge at Hope", "Hope 的 Highway 1 大桥"),
+    },
+  },
+  {
     id: "harrison-upper",
     channel: { names: ["Harrison River"], bbox: [49.2, -122.0, 49.33, -121.75] },
     from: {
@@ -394,6 +411,17 @@ export const waterwaySpecs = [
       toleranceKm: 2.5,
       approximate: true,
       label: bilingual("Confluence of Siddle (Bell's) Creek", "Siddle（Bell's）Creek 汇流处"),
+    },
+    to: { kind: "mouth", label: label.fraser },
+  },
+  {
+    id: "nicomen-dewdney",
+    channel: { names: ["Nicomen Slough", "Dewdney Slough"], bbox: [49.13, -122.25, 49.23, -121.95] },
+    from: {
+      kind: "crossing",
+      selector: 'way["highway"]["name"~"Lougheed Highway|Highway 7"]',
+      bbox: [49.14, -122.22, 49.18, -122.16],
+      label: bilingual("Highway 7 bridge at Dewdney", "Dewdney 的 Highway 7 大桥"),
     },
     to: { kind: "mouth", label: label.fraser },
   },
