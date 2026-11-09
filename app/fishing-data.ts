@@ -45,6 +45,9 @@ export type FishingRule = {
   start?: [number, number];
   end?: [number, number];
   always?: boolean;
+  // Set when DFO lists the rule as its own row covering only part of this
+  // card's water, so the reader is told where it stops applying.
+  stretch?: LocalizedText;
 };
 
 export type FishingSpot = {
@@ -109,6 +112,11 @@ const rule = (
   end,
   always,
 });
+
+const missionToHope = t(
+  "Mission CPR Bridge to the Highway 1 Bridge at Hope only",
+  "仅限 Mission CPR 铁路桥至 Hope 的 Highway 1 大桥",
+);
 
 // Region 2 stays hand written: its Chinese wording and its OSM boundary anchors
 // were checked row by row against the published table, so it is not regenerated.
@@ -267,38 +275,30 @@ export const region2Spots: FishingSpot[] = [
     ],
   },
   {
+    // DFO prints the November openings as a second Fraser row. They are kept on
+    // this card so the closure and its exceptions are read together; each one
+    // carries the stretch it is limited to.
     id: "fraser-mission",
     region: "2",
     water: t("Fraser River", "Fraser River"),
-    area: t("Mainstem waters upstream of the CPR Bridge at Mission, BC", "Mission 的 CPR 铁路桥以上 Fraser River 主河道"),
+    area: t(
+      "Mainstem waters upstream of the CPR Bridge at Mission, BC; DFO's coho and chum openings cover only the non-tidal stretch from the bridge's downstream side up to the Highway 1 Bridge at Hope",
+      "Mission 的 CPR 铁路桥以上 Fraser River 主河道；DFO 的银鲑和狗鲑开放仅限从铁路桥下游侧至 Hope 的 Highway 1 大桥之间的非潮水河段",
+    ),
     coordinates: [49.164, -122.19],
     rules: [
       rule("All", "Apr 1 until further notice", "4月1日起，直至另行通知", "No fishing for salmon", "禁止垂钓三文鱼", "closed", undefined, undefined, true),
+      { ...rule("Coho", "Nov 7–Nov 30", "11月7日–11月30日", "2 per day, hatchery-marked only FN1217", "每日 2 条，仅限有孵化场标记的鱼（FN1217）", "retain", [11, 7], [11, 30]), stretch: missionToHope },
+      { ...rule("Chum", "Nov 3–Nov 30", "11月3日–11月30日", "2 per day FN1179", "每日 2 条（FN1179）", "retain", [11, 3], [11, 30]), stretch: missionToHope },
     ],
     notes: [
       t(
-        "Between Mission and the Highway 1 Bridge at Hope, DFO has reopened hatchery-marked coho (FN1217) and chum (FN1179) for November; see the next Fraser River row. Every other salmon stays closed.",
-        "Mission 至 Hope 的 Highway 1 大桥之间，DFO 已在 11 月重新开放有孵化场标记的银鲑（FN1217）和狗鲑（FN1179），见下一条 Fraser River；其他三文鱼仍然禁钓。",
+        "Above the Highway 1 Bridge at Hope every salmon stays closed, and between Mission and Hope only hatchery-marked coho and chum are open, on the dates shown.",
+        "Hope 的 Highway 1 大桥以上，所有三文鱼仍然禁钓；Mission 至 Hope 之间也只有有孵化场标记的银鲑和狗鲑在所列日期开放。",
       ),
-    ],
-  },
-  {
-    id: "fraser-mission-hope",
-    region: "2",
-    water: t("Fraser River", "Fraser River"),
-    area: t(
-      "Non-tidal mainstem from the downstream side of the CPR Bridge at Mission up to the Highway 1 Bridge at Hope",
-      "Fraser River 非潮水主河道，从 Mission CPR 铁路桥下游侧起，向上游至 Hope 的 Highway 1 大桥",
-    ),
-    coordinates: [49.214, -121.94],
-    rules: [
-      rule("Coho", "Nov 7–Nov 30", "11月7日–11月30日", "2 per day, hatchery-marked only FN1217", "每日 2 条，仅限有孵化场标记的鱼（FN1217）", "retain", [11, 7], [11, 30]),
-      rule("Chum", "Nov 3–Nov 30", "11月3日–11月30日", "2 per day FN1179", "每日 2 条（FN1179）", "retain", [11, 3], [11, 30]),
-    ],
-    notes: [
       t(
-        "FN1217: from Nov 7 to Nov 30 you must not use bait when fishing for salmon here. DFO set both openings to fit around the Interior Fraser steelhead rolling-window closures.",
-        "FN1217：11月7日至11月30日在此垂钓三文鱼时禁止使用鱼饵。两次开放的日期都是按内陆 Fraser 虹鳟的滚动禁渔窗口安排的。",
+        "FN1217: from Nov 7 to Nov 30 you must not use bait when fishing for salmon between Mission and Hope. DFO set both openings to fit around the Interior Fraser steelhead rolling-window closures.",
+        "FN1217：11月7日至11月30日在 Mission 至 Hope 段垂钓三文鱼时禁止使用鱼饵。两次开放的日期都是按内陆 Fraser 虹鳟的滚动禁渔窗口安排的。",
       ),
     ],
   },
@@ -595,11 +595,6 @@ export function noticesFor(rule: FishingRule): FisheryNotice[] {
 // hand-written point; everything else is derived from the generated geometry so
 // the marker can never drift away from the drawn reach.
 const referencePoints: Record<string, BoundaryPoint> = {
-  "fraser-mission": {
-    coordinates: [49.12505, -122.29903],
-    label: t("CPR Railway Bridge at Mission", "Mission CPR 铁路桥"),
-    kind: "start",
-  },
   "little-campbell-closure": {
     coordinates: [49.01615, -122.7795],
     label: t(

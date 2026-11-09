@@ -92,6 +92,7 @@ const ui = {
     details: "Rules & limits",
     area: "Regulated area",
     season: "Season",
+    stretch: "Applies to",
     regulation: "Regulation",
     navigate: "Navigate",
     official: "View official source",
@@ -160,6 +161,7 @@ const ui = {
     details: "规定与限额",
     area: "适用范围",
     season: "日期",
+    stretch: "适用河段",
     regulation: "规定",
     navigate: "导航",
     official: "查看官方来源",
@@ -676,6 +678,12 @@ function RuleList({ spot, language }: { spot: FishingSpot; language: Language })
               <span className="rule-label">{ui[language].season}</span>
               <span>{item.season[language]}</span>
             </div>
+            {item.stretch && (
+              <div>
+                <span className="rule-label">{ui[language].stretch}</span>
+                <span>{item.stretch[language]}</span>
+              </div>
+            )}
             <div>
               <span className="rule-label">{ui[language].regulation}</span>
               <strong>{item.regulation[language]}</strong>

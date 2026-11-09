@@ -2583,7 +2583,7 @@ export const waterwayPaths: Partial<Record<string, WaterwayPath>> = {
       }
     ]
   },
-  "fraser-mission-hope": {
+  "fraser-mission": {
     "paths": [
       [
         [49.3863153, -121.452401],
@@ -2726,7 +2726,7 @@ export const waterwayPaths: Partial<Record<string, WaterwayPath>> = {
       },
       {
         "coordinates": [49.3863153, -121.452401],
-        "label": { "en":"Highway 1 Bridge at Hope", "zh":"Hope 的 Highway 1 大桥" },
+        "label": { "en":"Highway 1 Bridge at Hope, the upper end of the coho and chum opening", "zh":"Hope 的 Highway 1 大桥（银鲑、狗鲑开放段的上端）" },
         "role": "end"
       }
     ]

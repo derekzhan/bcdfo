@@ -32,14 +32,24 @@ for (const row of parseTable(html).rows) {
   group.rules.push(key(species, dates, limits));
 }
 
+// Cards that carry the DFO row after them too, because that row only reopens
+// part of their water; their rules are compared against both rows combined.
+const spans = { "fraser-mission": 2 };
+const pairs = [];
+for (let index = 0, spotIndex = 0; index < groups.length; spotIndex += 1) {
+  const spot = region2Spots[spotIndex];
+  const taken = groups.slice(index, index + (spans[spot?.id] ?? 1));
+  index += taken.length;
+  pairs.push({ spot, group: { ...taken[0], rules: taken.flatMap((group) => group.rules) } });
+}
+
 console.log(`DFO Region 2 page modified ${parseDateModified(html)}: ${groups.length} rows, ${region2Spots.length} hand written`);
-if (groups.length !== region2Spots.length) {
+if (pairs.length !== region2Spots.length) {
   console.log("Row count differs: DFO added or removed a water, so compare the tables in order by hand.");
 }
 
 let differing = 0;
-groups.forEach((group, index) => {
-  const spot = region2Spots[index];
+pairs.forEach(({ spot, group }) => {
   const ours = (spot?.rules ?? []).map((rule) => key(rule.species.join("/"), rule.season.en, rule.regulation.en));
   const missing = group.rules.filter((rule) => !ours.includes(rule));
   const extra = ours.filter((rule) => !group.rules.includes(rule));

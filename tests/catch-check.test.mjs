@@ -240,14 +240,16 @@ test("carries the Region 2 chinook changes DFO published in September 2026", () 
 });
 
 test("carries the Region 2 chum and Fraser mainstem openings DFO published in October and November 2026", () => {
-  const fraser = spot("fraser-mission-hope");
+  const fraser = spot("fraser-mission");
   const coho = checkCatch(fraser, { species: "Coho", fin: "clipped", lengthCm: 60 }, on("11-08")).verdict;
   assert.equal(coho.kind, "retain");
   assert.equal(coho.limit.daily, 2);
   assert.equal(checkCatch(fraser, { species: "Coho", fin: "intact", lengthCm: 60 }, on("11-08")).verdict.reason, "unmarked");
   assert.equal(checkCatch(fraser, { species: "Coho", fin: "clipped", lengthCm: 60 }, on("11-05")).verdict.kind === "retain", false);
   assert.equal(checkCatch(fraser, { species: "Chum", lengthCm: 70 }, on("11-03")).verdict.limit.daily, 2);
-  assert.equal(currentKind(spot("fraser-mission"), on("11-08")), "closed");
+  assert.equal(currentKind(fraser, on("11-08")), "retain");
+  assert.equal(checkCatch(fraser, { species: "Chinook", lengthCm: 70 }, on("11-08")).verdict.kind, "closed");
+  assert.equal(currentKind(fraser, on("12-01")), "closed");
 
   for (const id of ["alouette-upper", "chilliwack-vedder", "harrison-lower", "nicomen-dewdney", "stave"]) {
     assert.equal(checkCatch(spot(id), { species: "Chum", lengthCm: 70 }, on("11-08")).verdict.limit.daily, 2, id);

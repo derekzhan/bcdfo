@@ -313,7 +313,9 @@ export const waterwaySpecs = [
     },
   },
   {
-    id: "fraser-mission-hope",
+    // The closure runs on above Hope, but only the stretch DFO reopened is drawn:
+    // the row names no upper end for the closure.
+    id: "fraser-mission",
     channel: { names: ["Fraser River"], bbox: [49.08, -122.36, 49.42, -121.4] },
     from: {
       kind: "crossing",
@@ -326,7 +328,10 @@ export const waterwaySpecs = [
       // OSM tags the Trans-Canada "TCH 1"; the crossing at Hope is the Fraser Bridge.
       selector: 'way["highway"]["bridge"]["ref"="TCH 1"]',
       bbox: [49.38, -121.457, 49.39, -121.445],
-      label: bilingual("Highway 1 Bridge at Hope", "Hope 的 Highway 1 大桥"),
+      label: bilingual(
+        "Highway 1 Bridge at Hope, the upper end of the coho and chum opening",
+        "Hope 的 Highway 1 大桥（银鲑、狗鲑开放段的上端）",
+      ),
     },
   },
   {

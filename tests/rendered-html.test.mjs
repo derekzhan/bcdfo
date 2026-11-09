@@ -294,7 +294,7 @@ test("keeps every DFO row either mapped or explicitly text-only", async () => {
   assert.ok(ids.length >= 26, `expected the full DFO table, found ${ids.length} rows`);
 
   // DFO gives no mappable extent for these, so they stay text plus a marker.
-  const textOnly = new Set(["fraser-mission", "khartoum", "lois", "little-campbell-closure"]);
+  const textOnly = new Set(["khartoum", "lois", "little-campbell-closure"]);
   for (const id of ids) {
     assert.equal(
       Boolean(waterways[id]),
@@ -332,7 +332,7 @@ test("lets the reader switch between every DFO freshwater region", async () => {
 
   // Region 2 opens first because it is the only one with verified reaches.
   assert.match(html, /value="2"[^>]*selected|defaultValue/);
-  assert.match(html, /第 2 区 · 低陆平原 \(28\)/);
+  assert.match(html, /第 2 区 · 低陆平原 \(27\)/);
 });
 
 test("carries every generated region row into typed data", async () => {

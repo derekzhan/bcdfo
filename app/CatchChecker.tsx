@@ -333,7 +333,7 @@ const verdictTone = (verdict: Verdict) =>
 function RuleCitation({ rule, language }: { rule: FishingRule; language: Language }) {
   return (
     <li>
-      <span>{rule.species.map((name) => speciesName[language][name]).join(listJoin(language))} · {rule.season[language]}</span>
+      <span>{rule.species.map((name) => speciesName[language][name]).join(listJoin(language))} · {rule.season[language]}{rule.stretch && ` · ${rule.stretch[language]}`}</span>
       <strong>{rule.regulation[language]}</strong>
       <NoticeDetails rule={rule} language={language} />
     </li>
