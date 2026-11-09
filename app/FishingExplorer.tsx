@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   CalendarDays,
   Camera,
   Check,
@@ -24,6 +25,7 @@ import {
   Waves,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CatchChecker from "./CatchChecker";
 import NoticeDetails from "./NoticeDetails";
@@ -796,6 +798,10 @@ export default function FishingExplorer() {
           </div>
         </div>
         <div className="topbar-spacer" />
+        <Link className="source-link tips-nav" href="/tips">
+          <BookOpen size={15} />
+          <span>{language === "zh" ? "钓法" : "How to fish"}</span>
+        </Link>
         <button className="catch-button" type="button" onClick={() => setChecking({ spot: selected })} data-catch-open="topbar">
           <Camera size={16} />
           <span>{ui[language].catchCheck}</span>
