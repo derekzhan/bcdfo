@@ -11,7 +11,7 @@ Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜�
 | 区域 | 水域条目 | 官方表格 |
 | --- | --- | --- |
 | Region 1 温哥华岛 | 57 | [region1](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region1-eng.html) |
-| Region 2 低陆平原 | 27 | [region2](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region2-eng.html) |
+| Region 2 低陆平原 | 26 | [region2](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region2-eng.html) |
 | Region 3 汤普森-尼科拉 | 7 | [region3](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region3-eng.html) |
 | Region 4 库特尼 | 1 | [region4](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region4-eng.html) |
 | Region 5 卡里布 | 0（官方无表格，只有全区文字规定） | [region5](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region5-eng.html) |
@@ -144,7 +144,7 @@ DFO 页面缓存在 `scripts/.cache/dfo/`，不加 `--refresh` 就只读缓存�
 [`.github/workflows/refresh-dfo.yml`](.github/workflows/refresh-dfo.yml) 每天
 重新下载 8 个区的页面并重新生成数据，**只有 `npm test` 全部通过才会提交推送**，
 推送后由 Vercel 自动部署。测试里带绝对下限断言（水域数 150+、规定数 250+、
-八个区齐全、Region 2 恰好 27 个），所以 DFO 改版导致解析退化时会让流程失败，
+八个区齐全、Region 2 恰好 26 个），所以 DFO 改版导致解析退化时会让流程失败，
 而不是把空表推上线。也可在 Actions 页面手动触发。
 
 Region 2 是唯一手工维护的区（见下），生成器不会碰它。为此生成器会把 Region 2

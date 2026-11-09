@@ -34,7 +34,7 @@ for (const row of parseTable(html).rows) {
 
 // Cards that carry the DFO row after them too, because that row only reopens
 // part of their water; their rules are compared against both rows combined.
-const spans = { "fraser-mission": 2 };
+const spans = { "fraser-mission": 2, nicomen: 2 };
 const pairs = [];
 for (let index = 0, spotIndex = 0; index < groups.length; spotIndex += 1) {
   const spot = region2Spots[spotIndex];

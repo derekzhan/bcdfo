@@ -332,7 +332,7 @@ test("lets the reader switch between every DFO freshwater region", async () => {
 
   // Region 2 opens first because it is the only one with verified reaches.
   assert.match(html, /value="2"[^>]*selected|defaultValue/);
-  assert.match(html, /第 2 区 · 低陆平原 \(27\)/);
+  assert.match(html, /第 2 区 · 低陆平原 \(26\)/);
 });
 
 test("carries every generated region row into typed data", async () => {

@@ -118,6 +118,11 @@ const missionToHope = t(
   "仅限 Mission CPR 铁路桥至 Hope 的 Highway 1 大桥",
 );
 
+const belowDewdney = t(
+  "Highway 7 bridge at Dewdney down to the Fraser River only",
+  "仅限 Dewdney 的 Highway 7 大桥以下至 Fraser River",
+);
+
 // Region 2 stays hand written: its Chinese wording and its OSM boundary anchors
 // were checked row by row against the published table, so it is not regenerated.
 // scripts/build-region-data.mjs produces every other region, and a test asserts
@@ -417,17 +422,7 @@ export const region2Spots: FishingSpot[] = [
     sourceAnchor: "nicomen",
     rules: [
       rule("Coho", "Sep 1–Dec 31", "9月1日–12月31日", "4 hatchery-marked per day, only 2 over 35 cm", "每日 4 条有孵化场标记的鱼，其中超过 35 厘米的最多 2 条", "retain", [9, 1], [12, 31]),
-    ],
-  },
-  {
-    id: "nicomen-dewdney",
-    region: "2",
-    water: t("Nicomen (including Dewdney) Slough", "Nicomen Slough（包括 Dewdney Slough）"),
-    area: t("From the Highway 7 bridge at Dewdney downstream to the Fraser River", "从 Dewdney 的 Highway 7 大桥向下游至 Fraser River"),
-    coordinates: [49.163, -122.19],
-    sourceAnchor: "nicomen",
-    rules: [
-      rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]),
+      { ...rule("Chum", "Oct 17–Nov 30", "10月17日–11月30日", "2 per day FN1122", "每日 2 条（FN1122）", "retain", [10, 17], [11, 30]), stretch: belowDewdney },
     ],
   },
   {

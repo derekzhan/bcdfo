@@ -251,7 +251,7 @@ test("carries the Region 2 chum and Fraser mainstem openings DFO published in Oc
   assert.equal(checkCatch(fraser, { species: "Chinook", lengthCm: 70 }, on("11-08")).verdict.kind, "closed");
   assert.equal(currentKind(fraser, on("12-01")), "closed");
 
-  for (const id of ["alouette-upper", "chilliwack-vedder", "harrison-lower", "nicomen-dewdney", "stave"]) {
+  for (const id of ["alouette-upper", "chilliwack-vedder", "harrison-lower", "nicomen", "stave"]) {
     assert.equal(checkCatch(spot(id), { species: "Chum", lengthCm: 70 }, on("11-08")).verdict.limit.daily, 2, id);
   }
   assert.equal(checkCatch(spot("squamish"), { species: "Chum", lengthCm: 70 }, on("11-08")).verdict.kind, "release");

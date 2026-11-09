@@ -420,17 +420,6 @@ export const waterwaySpecs = [
     to: { kind: "mouth", label: label.fraser },
   },
   {
-    id: "nicomen-dewdney",
-    channel: { names: ["Nicomen Slough", "Dewdney Slough"], bbox: [49.13, -122.25, 49.23, -121.95] },
-    from: {
-      kind: "crossing",
-      selector: 'way["highway"]["name"~"Lougheed Highway|Highway 7"]',
-      bbox: [49.14, -122.22, 49.18, -122.16],
-      label: bilingual("Highway 7 bridge at Dewdney", "Dewdney 的 Highway 7 大桥"),
-    },
-    to: { kind: "mouth", label: label.fraser },
-  },
-  {
     id: "norrish",
     entire: true,
     channel: { names: ["Norrish Creek", "Suicide Creek"], bbox: [49.14, -122.25, 49.35, -122.03] },
