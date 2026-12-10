@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookMarked,
   BookOpen,
   CalendarDays,
   Camera,
@@ -28,6 +29,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CatchChecker from "./CatchChecker";
+import ConditionsPanel from "./ConditionsPanel";
 import NoticeDetails from "./NoticeDetails";
 import PopularSpotList, { popularMarkerHtml, popularSpotPopup } from "./PopularSpots";
 import { popularSpotsOn } from "./popular-spots";
@@ -46,6 +48,7 @@ import {
   type Language,
   type Species,
 } from "./fishing-data";
+import { useLanguage } from "./use-language";
 import { waterwayPaths } from "./waterway-paths";
 
 type Filter = "all" | "today" | "closures" | Species;
@@ -699,7 +702,7 @@ function RuleList({ spot, language }: { spot: FishingSpot; language: Language })
 }
 
 export default function FishingExplorer() {
-  const [language, setLanguage] = useState<Language>("zh");
+  const [language, setLanguage] = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [regionId, setRegionId] = useState(defaultRegionId);
@@ -713,16 +716,6 @@ export default function FishingExplorer() {
     setPopularFocus({ id, at: Date.now() });
     document.querySelector(".map-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, []);
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("salmon-guide-language");
-    if (saved === "en" || saved === "zh") setLanguage(saved);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("salmon-guide-language", language);
-    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
-  }, [language]);
 
   const region = regionById(regionId);
   const regionSpots = useMemo(
@@ -802,18 +795,22 @@ export default function FishingExplorer() {
           <BookOpen size={15} />
           <span>{language === "zh" ? "钓法" : "How to fish"}</span>
         </Link>
+        <Link className="source-link log-nav" href="/log" aria-label={language === "zh" ? "我的渔获" : "Catch log"} data-log-nav>
+          <BookMarked size={15} />
+          <span>{language === "zh" ? "我的渔获" : "Catch log"}</span>
+        </Link>
         <button className="catch-button" type="button" onClick={() => setChecking({ spot: selected })} data-catch-open="topbar">
           <Camera size={16} />
           <span>{ui[language].catchCheck}</span>
         </button>
-        <a className="source-link" href={region.sourceUrl} target="_blank" rel="noreferrer">
+        <a className="source-link dfo-link" href={region.sourceUrl} target="_blank" rel="noreferrer">
           <span><Check size={15} />{ui[language].source}</span>
           <ExternalLink size={14} />
         </a>
         <button
           className="language-button"
           type="button"
-          onClick={() => setLanguage((current) => (current === "zh" ? "en" : "zh"))}
+          onClick={() => setLanguage(language === "zh" ? "en" : "zh")}
           aria-label={language === "zh" ? "Switch to English" : "切换到中文"}
         >
           <Languages size={17} />
@@ -1017,6 +1014,7 @@ export default function FishingExplorer() {
                           </div>
                         ))}
                       <RuleList spot={spot} language={language} />
+                      <ConditionsPanel spot={spot} language={language} />
                       <PopularSpotList reachId={spot.id} language={language} onShow={showPopularSpot} />
                       <button className="catch-here-button" type="button" onClick={() => setChecking({ spot })} data-catch-open="card">
                         <Camera size={16} />{ui[language].catchCheckHere}

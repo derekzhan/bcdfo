@@ -46,11 +46,14 @@ function startServer() {
   return { child, ready };
 }
 
-async function render() {
+async function render(path = "/", init = {}) {
   serverPromise ??= startServer();
   const origin = await serverPromise.ready;
 
-  return fetch(origin, { headers: { accept: "text/html" } });
+  return fetch(new URL(path, origin), {
+    ...init,
+    headers: { accept: "text/html", ...init.headers },
+  });
 }
 
 after(() => {
@@ -422,7 +425,8 @@ test("opens the catch checker from the topbar and from the open reach", async ()
   // Alouette opens expanded, so its card carries the second entry point.
   assert.match(html, /data-catch-open="card"/);
 
-  // The photo is only for comparing by eye; nothing may send it anywhere.
+  // The checker compares the photo by eye. Private sync lives in sync-log.ts;
+  // this file still does not talk to the network itself.
   assert.match(checker, /URL\.createObjectURL/);
   assert.doesNotMatch(checker, /\bfetch\(|FormData|XMLHttpRequest|sendBeacon/);
 
@@ -431,6 +435,82 @@ test("opens the catch checker from the topbar and from the open reach", async ()
     overlayZ("\\.catch-backdrop") > overlayZ("\\.map-wrap\\.is-fullscreen"),
     "the checker has to open over a filled-window map",
   );
+  assert.ok(overlayZ("\\.measure-backdrop") > overlayZ("\\.catch-backdrop"), "measuring opens over the checker");
+});
+
+test("keeps catch photos and the catch log on the device", async () => {
+  const sources = await Promise.all(
+    ["CatchChecker.tsx", "PhotoMeasure.tsx", "catch-log.ts", "CatchLog.tsx", "share-card.ts", "measure.ts"].map(async (name) => [
+      name,
+      await readFile(new URL(`../app/${name}`, import.meta.url), "utf8"),
+    ]),
+  );
+  for (const [name, source] of sources) {
+    assert.doesNotMatch(source, /\bfetch\(|FormData|XMLHttpRequest|sendBeacon|WebSocket/, `${name} must not send anything`);
+  }
+  const share = await readFile(new URL("../app/share-catch.ts", import.meta.url), "utf8");
+  assert.match(share, /\/api\/catches/);
+  assert.doesNotMatch(share, /photo\s*:/);
+  const route = await readFile(new URL("../app/api/catches/route.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(route, /photo/);
+  const sync = await readFile(new URL("../app/sync-log.ts", import.meta.url), "utf8");
+  assert.match(sync, /\/api\/log/);
+  assert.doesNotMatch(sync, /\/api\/catches/);
+  const logRoute = await readFile(new URL("../app/api/log/route.ts", import.meta.url), "utf8");
+  assert.match(logRoute, /image\/jpeg/);
+  assert.doesNotMatch(logRoute, /shared_catches/);
+  const checker = sources.find(([name]) => name === "CatchChecker.tsx")[1];
+  // A fish the rules say to release cannot be logged as kept.
+  assert.match(checker, /result\.verdict\.kind === "retain" && \(\s*<button type="button" onClick=\{\(\) => save\(true\)\}/);
+});
+
+test("serves the catch log page and links it from the map", async () => {
+  const [home, log] = await Promise.all([(await render()).text(), render("/log")]);
+  assert.match(home, /data-log-nav/);
+  assert.match(home, /href="\/log"/);
+  assert.equal(log.status, 200);
+  const html = await log.text();
+  assert.match(html, /<title>我的渔获/);
+  assert.match(html, /data-account/);
+  assert.match(html, /href="\/login"/);
+  assert.match(html, /同一账号下的记录算在一起/);
+  assert.doesNotMatch(html, /同步码/);
+  assert.match(html, /排行榜/);
+  assert.match(html, /本月出钓/);
+  assert.match(html, /data-year/);
+  assert.match(html, /年还没有记录/);
+  assert.equal((await render("/api/catches")).status, 400);
+  assert.equal((await render("/api/catches", { method: "POST", body: "{}" })).status, 400);
+  assert.equal((await render("/api/log")).status, 401);
+  assert.equal((await render("/api/log", { method: "POST", body: "{}" })).status, 401);
+  assert.equal((await render("/api/log/import", { method: "POST", body: "{}" })).status, 401);
+  const login = await render("/login");
+  assert.equal(login.status, 200);
+  const loginHtml = await login.text();
+  assert.match(loginHtml, /type="email"/);
+  assert.match(loginHtml, /type="password"/);
+  assert.match(loginHtml, /登录/);
+});
+
+test("can be added to the home screen", async () => {
+  const [home, response] = await Promise.all([(await render()).text(), render("/manifest.webmanifest")]);
+  assert.equal(response.status, 200);
+  const manifest = await response.json();
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "/");
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes).sort(), ["192x192", "512x512"]);
+  for (const icon of manifest.icons) {
+    const bytes = await readFile(new URL(`../public${icon.src}`, import.meta.url));
+    assert.equal(bytes.subarray(1, 4).toString(), "PNG", `${icon.src} is really a PNG`);
+  }
+  assert.match(home, /<link rel="manifest" href="\/manifest\.webmanifest"/);
+  assert.match(home, /apple-touch-icon\.png/);
+  assert.match(home, /<meta name="theme-color" content="#0d5c49"/);
+});
+
+test("answers conditions only for a located water", async () => {
+  assert.equal((await render("/api/conditions?spot=not-a-water")).status, 404);
+  assert.equal((await render("/api/conditions")).status, 404);
 });
 
 test("lists the popular spots of the open reach and never quotes a limit for them", async () => {

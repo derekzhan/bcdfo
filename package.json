@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./tests/ts-resolve.mjs --test tests/dfo-table.test.mjs tests/rendered-html.test.mjs tests/rule-dates.test.mjs tests/catch-check.test.mjs tests/fishery-notices.test.mjs tests/popular-spots.test.mjs tests/tips.test.mjs",
+    "test": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./tests/ts-resolve.mjs --test tests/dfo-table.test.mjs tests/rendered-html.test.mjs tests/rule-dates.test.mjs tests/catch-check.test.mjs tests/fishery-notices.test.mjs tests/popular-spots.test.mjs tests/tips.test.mjs tests/sky.test.mjs tests/conditions.test.mjs tests/measure.test.mjs tests/catch-log.test.mjs tests/outlook.test.mjs tests/log-sync.test.mjs tests/account.test.mjs tests/auth-email.test.mjs",
     "lint": "eslint . --ignore-pattern .next",
     "waterways": "node scripts/build-waterway-paths.mjs",
     "waterways:report": "node scripts/build-waterway-paths.mjs --report",
@@ -19,11 +19,14 @@
     "region2:diff": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./tests/ts-resolve.mjs scripts/diff-region2.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.27.0",
     "next": "16.2.6",
     "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react-dom": "19.2.6",
+    "suncalc": "^1.9.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.2.1",
@@ -31,6 +34,7 @@
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/suncalc": "^1.9.2",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
     "tailwindcss": "4.2.1",

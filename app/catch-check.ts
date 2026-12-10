@@ -155,3 +155,10 @@ export function listedSpecies(spot: FishingSpot): Salmon[] {
 export function minimumLengthFor(spot: FishingSpot, species: Salmon) {
   return minimumLengths(regionById(spot.region).notes.map((note) => note.en))[species];
 }
+
+// Every length the verdict for this fish turns on.
+export function lengthLimits(spot: FishingSpot, species: Salmon, verdict: Verdict): number[] {
+  const rule = "rule" in verdict ? verdict.rule : undefined;
+  const limit = rule?.kind === "retain" ? parseLimit(rule.regulation.en) : null;
+  return [minimumLengthFor(spot, species), limit?.maxCm, limit?.over?.cm].filter((cm): cm is number => cm !== undefined);
+}

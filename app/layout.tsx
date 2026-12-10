@@ -1,6 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  themeColor: "#0d5c49",
+};
 
 const title = "BC Salmon Map | DFO Region 2 Fishing Guide";
 const description =
@@ -18,6 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: "/favicon.svg",
       shortcut: "/favicon.svg",
+      apple: "/apple-touch-icon.png",
+    },
+    appleWebApp: {
+      capable: true,
+      title: "三文鱼地图",
+      statusBarStyle: "default",
     },
     openGraph: {
       title,

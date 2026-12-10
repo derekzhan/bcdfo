@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Languages, Waves } from "lucide-react";
-import type { Language } from "./fishing-data";
 import { tipNotes } from "./tips-content";
+import { useLanguage } from "./use-language";
 
 const copy = {
   zh: {
@@ -26,18 +25,8 @@ const copy = {
 };
 
 export default function TipsGuide() {
-  const [language, setLanguage] = useState<Language>("zh");
+  const [language, setLanguage] = useLanguage();
   const text = copy[language];
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("salmon-guide-language");
-    if (saved === "en" || saved === "zh") setLanguage(saved);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("salmon-guide-language", language);
-    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
-  }, [language]);
 
   return (
     <main className="site-shell tips-page">
@@ -54,7 +43,7 @@ export default function TipsGuide() {
         <button
           className="language-button"
           type="button"
-          onClick={() => setLanguage((current) => (current === "zh" ? "en" : "zh"))}
+          onClick={() => setLanguage(language === "zh" ? "en" : "zh")}
           aria-label={language === "zh" ? "Switch to English" : "切换到中文"}
         >
           <Languages size={17} />

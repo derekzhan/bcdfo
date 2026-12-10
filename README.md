@@ -47,6 +47,32 @@ Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜�
   - 只限有孵化场标记的规定下，「看不清脂鳍」按野生鱼处理；
   - 最小体长只用各区通用说明里写明的数值，不借用别区的；
   - 解析不了的写法（例如「05:00–22:00 才可保留」）不代为判断，只显示原文。
+- 拍照量鱼：在识鱼助手里点「在照片上量」，先点照片里银行卡（8.56 cm）或尺子
+  的两端定比例，再点鼻尖和尾叉，得到约略体长。离最小体长或限额界线不到 2 cm
+  时提示用尺子复核。照片同样不上传。
+- 出发前看一眼（第 2 区河段卡片里）：
+  - 晨昏时段：按日出日落取最近的两个黎明／黄昏窗口，并标出可能下雨、风大
+    或雷暴。第 2 区只准白天钓三文鱼，所以窗口不越过日出和日落；
+  - 河流水位：该河段所在或上游的 ECCC 实时水文站读数、流量、24 小时涨落和
+    曲线，24 小时涨超 0.3 米时提醒；
+  - 潮汐：受潮水影响的河段（Alouette 下段、De Boville Slough、Kanaka Creek、
+    Little Campbell 禁钓段）显示最近的高低潮；
+  - 未来 12 小时天气、日出日落、月相与距满月／新月天数。
+  水文站只用 ECCC 官方站点、且与河段的关系（站在河段内还是上游）写明在代码
+  里；找不到合适站点的河段不显示水位，不拿邻近河流凑数。
+  同一块里还有一条未来 24 小时的「较好／一般／较差」色条（晨昏为较好，
+  其余白天为一般，天黑或天气差为较差；这台设备自己的渔获够多时，常上鱼的
+  钟点会上调一档），以及未来 7 天每天的月相、出门窗口、气温、雨量和风。
+  受潮水影响的河段会标出下一次涨落还有多久。
+- 附近鱼情和排行榜：记渔获时可以勾选分享。分享只发送昵称、鱼种、长度、河段
+  和日期，照片不上传。近两周里不到 3 位不同钓友分享的鱼种不显示。排行榜按
+  分享出来的长度排序。数据存在 Supabase，密钥只在服务端使用。
+- 我的渔获（`/log`）：识鱼助手看完结论后点「带走了」或「放生了」，连同压缩后
+  的照片先记在本机。用邮箱和密码登录后，记录和照片跟着账号走，另一台设备
+  登录同一个账号就能看到。排行榜和附近鱼情不含这些照片。五种鲑鱼的图鉴按
+  钓到的鱼种点亮；每条记录可生成 1080×1350 的渔获卡，用系统分享或保存图片。
+  没有照片时显示对应鱼种的默认图。
+- 可「添加到主屏幕」：带 Web App Manifest 和图标，打开后像独立 App 一样全屏。
 
 ## 地图绘制原则
 
@@ -286,7 +312,14 @@ npm run start
   第二天的规定。
 - 识鱼助手能读懂 DFO 现有的每一种保留限额写法，读不懂的一律退回原文而不是
   猜测；新出现的写法只在测试日志里列出，不会让每日数据刷新失败；
-- 识鱼助手的照片只在本机显示，代码里没有任何上传途径。
+- 识鱼助手用来对照的照片，以及私人渔获记录，只在登录后经 `/api/log` 存进该
+  账号；公开的 `/api/catches` 不接收照片。拍照量鱼和渔获卡在本机完成，「带走了」
+  只在结论为可以带走时出现。
+- 照片量鱼按参照物换算，量鱼浮层压在识鱼助手之上；
+- 晨昏窗口不越过日出日落，月相、距满月／新月天数与实际天象一致；
+- 水文、潮汐、天气三个接口的解析（24 小时涨落、高低潮判定、缺值跳过）以及
+  `/api/conditions` 对未知河段返回 404；
+- `/log` 页面、Web App Manifest 与 PNG 图标、`apple-touch-icon` 和主题色都在。
 - 规定引用的每个 FN 编号都有对应的通知记录，数据里也没有任何不被规定引用的
   通知；通知正文不含 DFO 的通用套话。
 
@@ -297,6 +330,22 @@ app/
   FishingExplorer.tsx        互动地图、区域下拉列表、筛选器和详情界面
   CatchChecker.tsx           「钓到鱼了」识鱼助手面板与鲑鱼示意图
   catch-check.ts             限额解析与「能否带走」判定（纯函数）
+  PhotoMeasure.tsx           拍照量鱼浮层
+  measure.ts                 参照物换算体长、临界提示（纯函数）
+  ConditionsPanel.tsx        「出发前看一眼」：晨昏、水位、潮汐、天气、日月
+  conditions.ts              水文站／潮位站对照表、接口地址与响应解析（纯函数）
+  sky.ts                     日出日落、月相（suncalc），按 BC 时区计算
+  api/conditions/route.ts    汇总三个公开接口并缓存，供面板调用
+  CatchLog.tsx               「我的渔获」页面：图鉴、记录、渔获卡、账号
+  catch-log.ts               本机 IndexedDB 渔获记录与照片压缩
+  account.ts                 登录后本机记录该上传还是该清空（纯函数）
+  log-sync.ts                两边记录的对齐（纯函数）
+  sync-log.ts                浏览器侧的私人记录同步
+  api/log/route.ts           按登录用户读写私人记录和照片
+  share-card.ts              用 canvas 绘制渔获卡
+  log/page.tsx               /log 路由
+  manifest.ts                Web App Manifest（添加到主屏幕）
+  use-language.ts            三个页面共用的中英文切换（存 localStorage）
   NoticeDetails.tsx          规定下方可展开的 DFO 渔业通知（FN 编号）
   popular-spots.ts           第 2 区常去钓点数据（手工整理，附来源）
   PopularSpots.tsx           河段卡片里的钓点列表与地图弹窗
@@ -322,6 +371,10 @@ tests/
   rendered-html.test.mjs     页面、区域数据和地图数据回归测试
   rule-dates.test.mjs        BC 本地时区的日期判断
   catch-check.test.mjs       识鱼助手的限额解析与判定
+  sky.test.mjs               日出日落与月相
+  conditions.test.mjs        水文／潮汐／天气解析与晨昏窗口
+  measure.test.mjs           照片量鱼换算
+  catch-log.test.mjs         图鉴统计
   ts-resolve.mjs             让 node 直接加载 app/ 下的 TypeScript 模块
 ```
 
@@ -329,6 +382,11 @@ tests/
 
 - 渔业规定来源：Fisheries and Oceans Canada
 - 地图底图及河道几何：© OpenStreetMap contributors，数据遵循 ODbL
+- 河流水位：Environment and Climate Change Canada 实时水文数据（临时数据，
+  未经审核）
+- 潮汐预报：Canadian Hydrographic Service（IWLS API）
+- 天气预报：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）
+- 日月计算：[suncalc](https://github.com/mourner/suncalc)
 
 DFO 规定可能随季节和 Fishery Notice 更新。更新本项目数据时，先跑
 `npm run regions:refresh` 重新抓取表格，再更新测试；地图边界必须重新核对，

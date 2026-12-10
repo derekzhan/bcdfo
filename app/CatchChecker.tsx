@@ -1,9 +1,26 @@
 "use client";
 
-import { Camera, ExternalLink, Fish, MapPin, Ruler, ShieldAlert, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  Ban,
+  Camera,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  Fish,
+  HelpCircle,
+  MapPin,
+  NotebookPen,
+  Ruler,
+  ShieldAlert,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   checkCatch,
+  lengthLimits,
   listedSpecies,
   salmonSpecies,
   type FinClip,
@@ -11,6 +28,12 @@ import {
   type Salmon,
   type Verdict,
 } from "./catch-check";
+import { addCatch, shrinkPhoto } from "./catch-log";
+import { deviceId, newId, setStoredNickname, useNickname } from "./device";
+import { nearLimit } from "./measure";
+import { shareCatch } from "./share-catch";
+import { currentAccountId, pushPhoto, pushRecord } from "./sync-log";
+import PhotoMeasure from "./PhotoMeasure";
 import {
   fishingSpots,
   regionById,
@@ -33,87 +56,131 @@ const copy = {
     eyebrow: "Catch check",
     title: "Can I keep this fish?",
     close: "Close",
-    place: "Where are you fishing?",
+    place: "Fishing location",
+    changePlace: "Change",
+    donePlace: "Done",
     region: "Region",
     water: "Water and reach",
     pickWater: "Choose a water…",
-    photo: "Photo (optional)",
-    takePhoto: "Take or choose a photo",
+    addPhoto: "Add photo",
     retakePhoto: "Change photo",
-    photoNote: "Stays on this phone—it is never uploaded. Use it to compare against the guide below.",
-    species: "Which salmon is it?",
-    notListed: "not named for this reach",
-    other: "Not a salmon / not sure",
+    removePhoto: "Remove photo",
+    photoMeasureQuick: "Photo measure",
+    photoNote: "Photos stay private on your device or signed-in account—never posted to the public board.",
+    species: "1. Which fish is it?",
+    notListed: "not listed here",
+    other: "Not a salmon / unsure",
     otherBody:
       "Trout, steelhead and other freshwater fish fall under the provincial Freshwater Fishing Regulations, not these DFO salmon tables. If you cannot tell which salmon it is, release it.",
     otherLink: "BC freshwater fishing regulations",
     yourPhoto: "Your photo",
+    idGuide: "ID guide",
+    quickCheck: "2. Quick check",
     fin: "Adipose fin",
-    finHint: "The small fleshy fin on the back between the dorsal fin and the tail. Hatchery fish have it clipped off, often leaving a healed scar.",
+    finWhere: "Where is it?",
+    finHint: "Small fleshy fin on the back between the dorsal fin and tail. Hatchery fish have it clipped off.",
     clipped: "Clipped",
     intact: "Present",
     unsure: "Can't tell",
-    length: "Length",
-    lengthHint: "Nose tip to the fork of the tail",
+    length: "Length (nose to tail fork)",
+    lengthPlaceholder: "e.g. 55",
     verdict: "Result",
-    chooseWater: "Choose a water above to check today's rules.",
-    chooseSpecies: "Choose the species to see whether you may keep it.",
+    chooseWater: "Select a water above to check today's rules.",
+    chooseSpecies: "Tap a species above to see if you may keep it.",
     retain: "You may keep it",
     release: "Release it",
     closed: "No fishing here today",
     needs: "One more answer",
     manual: "Check the DFO wording",
-    needsFin: "This limit is for hatchery-marked fish only—check the adipose fin.",
-    needsLength: "Measure the fish: this limit depends on length.",
+    needsFin: "This limit is for hatchery-marked fish only—check the adipose fin above.",
+    needsLength: "This limit depends on length—enter or measure the fish above.",
     manualBody: "The rule here is worded in a way this checker does not decide for you. Read it below.",
-    basis: "DFO rule applied",
+    basis: "DFO rule details",
     gear: "Also in effect",
     tally: "Count what you have already kept today, including the region-wide limit for all salmon.",
-    official: "DFO table for this region",
+    official: "Official DFO table",
     disclaimer:
-      "For reference only. DFO notices and posted signs take precedence. If you are not sure of the species or the fin, release the fish.",
+      "For reference only. DFO notices and posted signs take precedence. When unsure, release the fish.",
+    measure: "Measure on photo",
+    nearLimit: (cm: number) => `Within 2 cm of the ${cm} cm limit on the photo—verify with a tape before keeping.`,
+    logTitle: "Save to Catch Log",
+    logKept: "I kept it",
+    logReleased: "I released it",
+    logSaved: "Saved to your log.",
+    logSavedShared: "Saved and shared.",
+    logShareFailed: "Saved locally; sharing did not go through.",
+    logView: "View my catches",
+    logRecord: "Record any retained salmon on your licence right away.",
+    logFailed: "This browser could not save it.",
+    shareToggle: "Also share to nearby catches & board",
+    shareNote: "Shares nickname, species, length, water and date only. Your photo stays private.",
+    nickname: "Nickname",
+    nicknamePlaceholder: "Your angler name",
+    needName: "Add a nickname before sharing.",
   },
   zh: {
     eyebrow: "识鱼助手",
     title: "这条鱼能带走吗？",
     close: "关闭",
-    place: "你在哪里钓鱼？",
+    place: "垂钓水域",
+    changePlace: "更换",
+    donePlace: "完成",
     region: "区域",
     water: "水域与河段",
     pickWater: "选择水域…",
-    photo: "照片（可选）",
-    takePhoto: "拍照或选择照片",
-    retakePhoto: "换一张",
-    photoNote: "照片只留在本机，不会上传。用来和下面的辨认要点对照。",
-    species: "这是哪种鲑鱼？",
-    notListed: "此河段未单独列出",
+    addPhoto: "拍照对比",
+    retakePhoto: "换照片",
+    removePhoto: "移除照片",
+    photoMeasureQuick: "拍照量体长",
+    photoNote: "照片仅保存在本机或你登录的账号里，不会公开到排行榜。",
+    species: "1. 选择鱼种",
+    notListed: "本河段未列",
     other: "不是鲑鱼 / 不确定",
     otherBody: "鳟鱼、硬头鳟等淡水鱼归 BC 省淡水钓鱼规定管，不在 DFO 的鲑鱼表里。认不准是哪种鲑鱼时，请放生。",
     otherLink: "BC 省淡水钓鱼规定",
     yourPhoto: "你的照片",
-    fin: "脂鳍",
-    finHint: "背鳍和尾鳍之间的一片小肉鳍。孵化场放流的鱼会剪掉脂鳍，通常留有愈合的疤痕。",
+    idGuide: "辨认要点",
+    quickCheck: "2. 补充确认",
+    fin: "脂鳍状态",
+    finWhere: "脂鳍在哪？",
+    finHint: "背鳍与尾鳍之间的小肉鳍。孵化场放流的鱼会剪掉脂鳍，通常留有愈合疤痕。",
     clipped: "已剪（有标记）",
     intact: "还在（无标记）",
     unsure: "看不清",
-    length: "体长",
-    lengthHint: "从鼻尖量到尾叉",
-    verdict: "结论",
-    chooseWater: "先在上面选择水域，才能按今天的规定判断。",
-    chooseSpecies: "选择鱼种后显示能否带走。",
+    length: "体长（鼻尖到尾叉）",
+    lengthPlaceholder: "如 55",
+    verdict: "判断结论",
+    chooseWater: "请先在上方选择垂钓水域，再按今日规定判断。",
+    chooseSpecies: "点击上方鱼种，立即查看今天能否带走。",
     retain: "可以带走",
     release: "必须放生",
     closed: "此处今天禁钓",
-    needs: "还差一项",
+    needs: "还差一项确认",
     manual: "请按原文判断",
-    needsFin: "这里只允许保留有孵化场标记的鱼，请检查脂鳍。",
-    needsLength: "这条规定和体长有关，请量一下鱼。",
-    manualBody: "这条规定的写法本助手不代为判断，请阅读下面的原文。",
-    basis: "依据的 DFO 规定",
+    needsFin: "这里只允许保留有孵化场标记的鱼，请在上方选择脂鳍状态。",
+    needsLength: "这条规定与体长有关，请在上方输入或测量体长。",
+    manualBody: "这条规定的写法本助手不代为判断，请展开下方原文确认。",
+    basis: "依据的 DFO 规定原文",
     gear: "同时有效",
     tally: "请自行核对今天已带走的数量，并注意本区所有鲑鱼合计的每日上限。",
-    official: "本区 DFO 官方表格",
+    official: "DFO 官方表格",
     disclaimer: "仅供参考，以 DFO 公告和现场标志为准；认不准鱼种或标记时请放生。",
+    measure: "在照片上量",
+    nearLimit: (cm: number) => `照片量出的长度离 ${cm} 厘米界线不到 2 厘米，请用尺子复核再决定。`,
+    logTitle: "一键记入我的渔获",
+    logKept: "带走了",
+    logReleased: "放生了",
+    logSaved: "已记入渔获。",
+    logSavedShared: "已记入，并分享到排行榜。",
+    logShareFailed: "已记在本机，分享暂时未成功。",
+    logView: "查看我的渔获",
+    logRecord: "带走的鲑鱼须立即登记在钓鱼执照上。",
+    logFailed: "这个浏览器无法保存记录。",
+    shareToggle: "同时分享到附近鱼情和排行榜",
+    shareNote: "仅发送昵称、鱼种、长度、河段和日期，照片不会公开。",
+    nickname: "昵称",
+    nicknamePlaceholder: "输入你的钓友昵称",
+    needName: "勾选分享时请先填写昵称。",
   },
 } as const;
 
@@ -186,7 +253,7 @@ const highlights: Record<Salmon, Array<[number, number, number]>> = {
   Chum: [[96, 44, 24], [167, 44, 21]],
 };
 
-function SalmonFigure({ species, detailed }: { species: Salmon; detailed?: boolean }) {
+export function SalmonFigure({ species, detailed }: { species: Salmon; detailed?: boolean }) {
   const id = useId().replace(/:/g, "");
   const palette = palettes[species];
   const body = species === "Pink" ? humpedBodyPath : bodyPath;
@@ -242,7 +309,7 @@ function AdiposeFigure({ language }: { language: Language }) {
       <circle cx="20" cy="39" r="2.6" fill="#4f665f" />
       <circle cx="128" cy="25" r="11" fill="none" stroke="#f0a020" strokeWidth="2" strokeDasharray="4 3" />
       <text x="128" y="4" textAnchor="middle" fontSize="10" fontWeight="700" fill="#9a5a0a">
-        {copy[language].fin}
+        {language === "zh" ? "脂鳍" : "Adipose fin"}
       </text>
     </svg>
   );
@@ -330,6 +397,19 @@ function verdictRules(verdict: Verdict): FishingRule[] {
 const verdictTone = (verdict: Verdict) =>
   verdict.kind === "retain" ? "retain" : verdict.kind === "release" ? "release" : verdict.kind === "closed" ? "closed" : "pending";
 
+function VerdictIcon({ kind }: { kind: Verdict["kind"] }) {
+  switch (kind) {
+    case "retain":
+      return <CheckCircle2 size={22} />;
+    case "release":
+      return <TriangleAlert size={22} />;
+    case "closed":
+      return <Ban size={22} />;
+    default:
+      return <HelpCircle size={22} />;
+  }
+}
+
 function RuleCitation({ rule, language }: { rule: FishingRule; language: Language }) {
   return (
     <li>
@@ -357,10 +437,22 @@ export default function CatchChecker({
   const [today] = useState(() => new Date());
   const [regionId, setRegionId] = useState(initialSpot?.region ?? initialRegionId);
   const [spotId, setSpotId] = useState(initialSpot?.id ?? "");
+  const [editingSpot, setEditingSpot] = useState(!initialSpot);
   const [species, setSpecies] = useState<Salmon | "other" | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [finHelpOpen, setFinHelpOpen] = useState(false);
   const [fin, setFin] = useState<FinClip | undefined>();
   const [length, setLength] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [measuring, setMeasuring] = useState(false);
+  const closeMeasure = useCallback(() => setMeasuring(false), []);
+  // The length the photo gave, so a hand-typed length gets no photo warning.
+  const [measuredCm, setMeasuredCm] = useState<number | null>(null);
+  // Which answers were saved, so changing any of them offers a fresh save.
+  const [saved, setSaved] = useState<{ key: string; kept: boolean; shared: boolean; wantedShare: boolean } | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "failed" | "need-name">("idle");
+  const [shareOn, setShareOn] = useState(false);
+  const nickname = useNickname();
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
@@ -406,10 +498,79 @@ export default function CatchChecker({
   const lengthCm = length.trim() === "" ? undefined : Number(length);
   const salmon = species && species !== "other" ? species : null;
   const result = spot && salmon ? checkCatch(spot, { species: salmon, fin, lengthCm }, today) : null;
+  const closeToLimit =
+    spot && salmon && result && lengthCm !== undefined && lengthCm === measuredCm
+      ? nearLimit(lengthCm, lengthLimits(spot, salmon, result.verdict))
+      : null;
+  const answersKey = `${spotId}|${species}|${fin ?? ""}|${length}|${photo ?? ""}`;
+  const savedNow = saved?.key === answersKey ? saved : null;
+  const rulesList = result ? verdictRules(result.verdict) : [];
 
   const changeRegion = (next: string) => {
     setRegionId(next);
     setSpotId("");
+  };
+
+  const pickPhotoFile = (file: File | undefined, openMeasureAfter = false) => {
+    if (!file) return;
+    setPhoto(URL.createObjectURL(file));
+    if (openMeasureAfter) {
+      setMeasuring(true);
+    } else if (salmon) {
+      setGuideOpen(true);
+    }
+  };
+
+  const save = async (kept: boolean) => {
+    if (!spot || !salmon) return;
+    const name = nickname.trim();
+    if (shareOn && !name) {
+      setSaveState("need-name");
+      return;
+    }
+    setSaveState("saving");
+    try {
+      const id = newId();
+      const createdAt = new Date().toISOString();
+      const lengthValue = lengthCm !== undefined && Number.isFinite(lengthCm) && lengthCm > 0 ? lengthCm : undefined;
+      const actor = (await currentAccountId()) ?? deviceId();
+      let shared = false;
+      if (shareOn) {
+        setStoredNickname(name);
+        shared = await shareCatch({
+          id,
+          deviceId: actor,
+          nickname: name,
+          species: salmon,
+          lengthCm: lengthValue,
+          spotId: spot.id,
+          region: spot.region,
+          kept,
+          createdAt,
+        });
+      }
+      const record = {
+        id,
+        createdAt,
+        region: spot.region,
+        spotId: spot.id,
+        species: salmon,
+        fin,
+        lengthCm: lengthValue,
+        kept,
+        photo: photo ? await shrinkPhoto(photo) : undefined,
+        shared,
+        ...(shared ? { deviceId: actor } : {}),
+      };
+      await addCatch(record);
+      // The private log syncs even when the public board was left unchecked.
+      void pushRecord(record);
+      if (record.photo) void pushPhoto(record.id, record.photo);
+      setSaved({ key: answersKey, kept, shared, wantedShare: shareOn });
+      setSaveState("idle");
+    } catch {
+      setSaveState("failed");
+    }
   };
 
   return (
@@ -430,56 +591,105 @@ export default function CatchChecker({
         </header>
 
         <div className="catch-body">
-          <section className="catch-step">
-            <h3><b>1</b>{text.place}</h3>
-            <label className="catch-field">
-              <span>{text.region}</span>
-              <select value={regionId} onChange={(event) => changeRegion(event.target.value)}>
-                {regions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {`${language === "zh" ? `第 ${item.id} 区` : `Region ${item.id}`} · ${item.name[language]}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="catch-field">
-              <span>{text.water}</span>
-              <select value={spotId} onChange={(event) => setSpotId(event.target.value)} data-catch-spot>
-                <option value="">{text.pickWater}</option>
-                {regionSpots.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.area[language] ? `${item.water[language]} · ${shorten(item.area[language])}` : item.water[language]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {spot?.area[language] && (
-              <p className="catch-area"><MapPin size={13} />{spot.area[language]}</p>
+          {/* Compact Location Bar */}
+          <section className="catch-location-bar">
+            {spot && !editingSpot ? (
+              <div className="catch-location-summary">
+                <div className="catch-location-info">
+                  <MapPin size={16} />
+                  <div>
+                    <strong>{spot.water[language]}</strong>
+                    <span>
+                      {language === "zh" ? `第 ${region.id} 区` : `Region ${region.id}`}
+                      {spot.area[language] ? ` · ${shorten(spot.area[language], 46)}` : ""}
+                    </span>
+                  </div>
+                </div>
+                <button type="button" className="catch-location-toggle" onClick={() => setEditingSpot(true)}>
+                  {text.changePlace}
+                </button>
+              </div>
+            ) : (
+              <div className="catch-location-editor">
+                <div className="catch-location-editor-head">
+                  <span><MapPin size={14} />{text.place}</span>
+                  {spot && (
+                    <button type="button" className="catch-location-toggle" onClick={() => setEditingSpot(false)}>
+                      {text.donePlace}
+                    </button>
+                  )}
+                </div>
+                <div className="catch-location-fields">
+                  <label className="catch-field">
+                    <span>{text.region}</span>
+                    <select value={regionId} onChange={(event) => changeRegion(event.target.value)}>
+                      {regions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {`${language === "zh" ? `第 ${item.id} 区` : `Region ${item.id}`} · ${item.name[language]}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="catch-field">
+                    <span>{text.water}</span>
+                    <select
+                      value={spotId}
+                      onChange={(event) => {
+                        setSpotId(event.target.value);
+                        if (event.target.value) setEditingSpot(false);
+                      }}
+                      data-catch-spot
+                    >
+                      <option value="">{text.pickWater}</option>
+                      {regionSpots.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.area[language] ? `${item.water[language]} · ${shorten(item.area[language])}` : item.water[language]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
             )}
           </section>
 
+          {/* Step 1: Species Picker + Optional Photo */}
           <section className="catch-step">
-            <h3><b>2</b>{text.photo}</h3>
-            <label className="catch-photo-button">
-              <Camera size={17} />
-              {photo ? text.retakePhoto : text.takePhoto}
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) setPhoto(URL.createObjectURL(file));
-                }}
-              />
-            </label>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL, never optimised or uploaded */}
-            {photo && <img className="catch-photo" src={photo} alt={text.yourPhoto} />}
-            <p className="catch-note">{text.photoNote}</p>
-          </section>
+            <div className="catch-step-head">
+              <h3>{text.species}</h3>
+              <div className="catch-photo-actions">
+                <label className="catch-photo-pill">
+                  <Camera size={14} />
+                  <span>{photo ? text.retakePhoto : text.addPhoto}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(event) => pickPhotoFile(event.target.files?.[0])}
+                  />
+                </label>
+                {photo && (
+                  <button
+                    type="button"
+                    className="catch-photo-clear"
+                    onClick={() => setPhoto(null)}
+                    aria-label={text.removePhoto}
+                    title={text.removePhoto}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
 
-          <section className="catch-step">
-            <h3><b>3</b>{text.species}</h3>
+            {photo && !salmon && (
+              <div className="catch-photo-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL, never optimised or uploaded */}
+                <img className="catch-photo" src={photo} alt={text.yourPhoto} />
+                <p className="catch-note">{text.photoNote}</p>
+              </div>
+            )}
+
             <div className="species-grid">
               {ordered.map(({ species: item, named }) => (
                 <button
@@ -490,6 +700,7 @@ export default function CatchChecker({
                   onClick={() => setSpecies(item)}
                   data-species={item}
                 >
+                  {species === item && <span className="species-check"><Check size={12} /></span>}
                   <SalmonFigure species={item} />
                   <strong>{speciesName[language][item]}</strong>
                   {language === "zh" && <small>{speciesName.en[item]}</small>}
@@ -503,22 +714,41 @@ export default function CatchChecker({
                 onClick={() => setSpecies("other")}
                 data-species="other"
               >
-                <ShieldAlert size={22} />
+                <ShieldAlert size={20} />
                 <strong>{text.other}</strong>
               </button>
             </div>
+
             {salmon && (
-              <div className="species-guide">
-                <div className="species-guide-art">
-                  <SalmonFigure species={salmon} detailed />
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
-                  {photo && <img src={photo} alt={text.yourPhoto} />}
-                </div>
-                <ul>
-                  {guide[salmon].map((point) => <li key={point.en}>{point[language]}</li>)}
-                </ul>
+              <div className={`species-guide-wrap${guideOpen ? " is-open" : ""}`}>
+                <button
+                  type="button"
+                  className="species-guide-toggle"
+                  onClick={() => setGuideOpen((open) => !open)}
+                  aria-expanded={guideOpen}
+                >
+                  <span>
+                    <b>{text.idGuide}</b>
+                    {!guideOpen && <small>{guide[salmon][0][language]}</small>}
+                  </span>
+                  <ChevronDown size={15} />
+                </button>
+                {guideOpen && (
+                  <div className="species-guide">
+                    <div className="species-guide-art">
+                      <SalmonFigure species={salmon} detailed />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
+                      {photo && <img src={photo} alt={text.yourPhoto} />}
+                    </div>
+                    <ul>
+                      {guide[salmon].map((point) => <li key={point.en}>{point[language]}</li>)}
+                    </ul>
+                    {photo && <p className="catch-note">{text.photoNote}</p>}
+                  </div>
+                )}
               </div>
             )}
+
             {species === "other" && (
               <div className="species-guide is-other">
                 <p>{text.otherBody}</p>
@@ -527,73 +757,144 @@ export default function CatchChecker({
             )}
           </section>
 
-          {result?.asks.fin && (
-            <section className="catch-step">
-              <h3><b>4</b>{text.fin}</h3>
-              <AdiposeFigure language={language} />
-              <p className="catch-note">{text.finHint}</p>
-              <div className="choice-row" role="group" aria-label={text.fin}>
-                {(["clipped", "intact", "unsure"] as const).map((option) => (
-                  <button
-                    type="button"
-                    key={option}
-                    className={fin === option ? "is-active" : ""}
-                    aria-pressed={fin === option}
-                    onClick={() => setFin(option)}
-                    data-fin={option}
-                  >
-                    {text[option]}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* Step 2: Dynamic Follow-up (Only when DFO rule requires Fin or Length) */}
+          {(result?.asks.fin || result?.asks.length) && (
+            <section className="catch-step catch-followup">
+              <h3>{text.quickCheck}</h3>
 
-          {result?.asks.length && (
-            <section className="catch-step">
-              <h3><b>{result.asks.fin ? 5 : 4}</b>{text.length}</h3>
-              <label className="catch-length">
-                <Ruler size={17} />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  max="150"
-                  step="0.5"
-                  value={length}
-                  onChange={(event) => setLength(event.target.value)}
-                  aria-label={text.length}
-                  data-catch-length
-                />
-                <span>cm</span>
-              </label>
-              <p className="catch-note">{text.lengthHint}</p>
-            </section>
-          )}
-
-          {species !== "other" && (
-            <section className={`catch-verdict tone-${result ? verdictTone(result.verdict) : "idle"}`} aria-live="polite" data-verdict={result?.verdict.kind ?? "idle"}>
-              <span>{text.verdict}</span>
-              {!spot ? (
-                <p>{text.chooseWater}</p>
-              ) : !result || !salmon ? (
-                <p>{text.chooseSpecies}</p>
-              ) : (
-                <>
-                  <strong>{text[result.verdict.kind]}</strong>
-                  <p>{explain(result.verdict, salmon, fin, lengthCm, language)}</p>
-                  {result.verdict.kind === "retain" && <p className="catch-tally">{text.tally}</p>}
-                  {verdictRules(result.verdict).length > 0 && (
-                    <div className="catch-basis">
-                      <span>{text.basis}</span>
-                      <ul>{verdictRules(result.verdict).map((rule, index) => <RuleCitation key={index} rule={rule} language={language} />)}</ul>
+              {result.asks.fin && (
+                <div className="catch-subquestion">
+                  <div className="catch-subquestion-head">
+                    <span>{text.fin}</span>
+                    <button
+                      type="button"
+                      className="catch-help-toggle"
+                      onClick={() => setFinHelpOpen((open) => !open)}
+                      aria-expanded={finHelpOpen}
+                    >
+                      {text.finWhere}
+                    </button>
+                  </div>
+                  {(finHelpOpen || !fin) && (
+                    <div className="catch-fin-help">
+                      <AdiposeFigure language={language} />
+                      <p className="catch-note">{text.finHint}</p>
                     </div>
                   )}
-                  {result.gear.length > 0 && (
-                    <div className="catch-basis">
-                      <span>{text.gear}</span>
-                      <ul>{result.gear.map((rule, index) => <RuleCitation key={index} rule={rule} language={language} />)}</ul>
+                  <div className="choice-row" role="group" aria-label={text.fin}>
+                    {(["clipped", "intact", "unsure"] as const).map((option) => (
+                      <button
+                        type="button"
+                        key={option}
+                        className={fin === option ? "is-active" : ""}
+                        aria-pressed={fin === option}
+                        onClick={() => setFin(option)}
+                        data-fin={option}
+                      >
+                        {text[option]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {result.asks.length && (
+                <div className="catch-subquestion">
+                  <div className="catch-subquestion-head">
+                    <span>{text.length}</span>
+                  </div>
+                  <div className="catch-length-row">
+                    <label className="catch-length">
+                      <Ruler size={17} />
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        max="150"
+                        step="0.5"
+                        placeholder={text.lengthPlaceholder}
+                        value={length}
+                        onChange={(event) => {
+                          setLength(event.target.value);
+                          setMeasuredCm(null);
+                        }}
+                        aria-label={text.length}
+                        data-catch-length
+                      />
+                      <span>cm</span>
+                    </label>
+                    {photo ? (
+                      <button
+                        type="button"
+                        className="catch-measure-button"
+                        onClick={() => setMeasuring(true)}
+                        data-catch-measure
+                      >
+                        <Ruler size={15} />{text.measure}
+                      </button>
+                    ) : (
+                      <label className="catch-measure-button">
+                        <Camera size={15} />
+                        <span>{text.photoMeasureQuick}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={(event) => pickPhotoFile(event.target.files?.[0], true)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Live Verdict Card */}
+          {species !== "other" && (
+            <section
+              className={`catch-verdict tone-${result ? verdictTone(result.verdict) : "idle"}`}
+              aria-live="polite"
+              data-verdict={result?.verdict.kind ?? "idle"}
+            >
+              {!spot ? (
+                <p className="catch-verdict-empty">{text.chooseWater}</p>
+              ) : !result || !salmon ? (
+                <p className="catch-verdict-empty">{text.chooseSpecies}</p>
+              ) : (
+                <>
+                  <div className="catch-verdict-head">
+                    <span className="catch-verdict-icon"><VerdictIcon kind={result.verdict.kind} /></span>
+                    <div>
+                      <span className="catch-verdict-label">{text.verdict}</span>
+                      <strong>{text[result.verdict.kind]}</strong>
                     </div>
+                  </div>
+                  <p className="catch-verdict-explain">{explain(result.verdict, salmon, fin, lengthCm, language)}</p>
+                  {closeToLimit !== null && (
+                    <p className="catch-measure-warning" data-catch-near-limit><TriangleAlert size={15} />{text.nearLimit(closeToLimit)}</p>
+                  )}
+                  {result.verdict.kind === "retain" && <p className="catch-tally">{text.tally}</p>}
+                  {(rulesList.length > 0 || result.gear.length > 0) && (
+                    <details className="catch-basis-details" open={result.verdict.kind === "manual"}>
+                      <summary>
+                        <span>{text.basis}</span>
+                        <ChevronDown size={14} />
+                      </summary>
+                      <div className="catch-basis-body">
+                        {rulesList.length > 0 && (
+                          <div className="catch-basis">
+                            <ul>{rulesList.map((rule, index) => <RuleCitation key={index} rule={rule} language={language} />)}</ul>
+                          </div>
+                        )}
+                        {result.gear.length > 0 && (
+                          <div className="catch-basis">
+                            <span>{text.gear}</span>
+                            <ul>{result.gear.map((rule, index) => <RuleCitation key={index} rule={rule} language={language} />)}</ul>
+                          </div>
+                        )}
+                      </div>
+                    </details>
                   )}
                 </>
               )}
@@ -603,9 +904,73 @@ export default function CatchChecker({
             </section>
           )}
 
-          <p className="catch-disclaimer"><ShieldAlert size={15} />{text.disclaimer}</p>
+          {/* One-Tap Quick Log */}
+          {spot && salmon && result && (
+            <section className="catch-step catch-log" data-catch-log>
+              <h3><NotebookPen size={16} />{text.logTitle}</h3>
+              {savedNow ? (
+                <div className="catch-log-done">
+                  <p className="catch-log-saved">
+                    <Check size={16} />
+                    <span>{savedNow.shared ? text.logSavedShared : savedNow.wantedShare ? text.logShareFailed : text.logSaved}</span>
+                    <Link href="/log">{text.logView}</Link>
+                  </p>
+                  {savedNow.kept && <p className="catch-note">{text.logRecord}</p>}
+                </div>
+              ) : (
+                <>
+                  {/* Only a fish the rules let you keep can be logged as kept. */}
+                  <div className="choice-row catch-log-choices">
+                    {result.verdict.kind === "retain" && (
+                      <button type="button" onClick={() => save(true)} disabled={saveState === "saving"} data-catch-save="kept" className="catch-save-kept">
+                        {text.logKept}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => save(false)} disabled={saveState === "saving"} data-catch-save="released" className="catch-save-released">
+                      {text.logReleased}
+                    </button>
+                  </div>
+                  <label className="catch-share">
+                    <input type="checkbox" checked={shareOn} onChange={(event) => setShareOn(event.target.checked)} data-catch-share />
+                    <span>{text.shareToggle}</span>
+                  </label>
+                  {shareOn && (
+                    <div className="catch-share-extra">
+                      <label className="catch-field">
+                        <span>{text.nickname}</span>
+                        <input
+                          value={nickname}
+                          maxLength={24}
+                          placeholder={text.nicknamePlaceholder}
+                          onChange={(event) => setStoredNickname(event.target.value)}
+                        />
+                      </label>
+                      <p className="catch-note">{text.shareNote}</p>
+                    </div>
+                  )}
+                  {(saveState === "failed" || saveState === "need-name") && (
+                    <p className="catch-save-error">{saveState === "failed" ? text.logFailed : text.needName}</p>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          <p className="catch-disclaimer"><ShieldAlert size={14} />{text.disclaimer}</p>
         </div>
       </section>
+      {measuring && photo && (
+        <PhotoMeasure
+          photo={photo}
+          language={language}
+          onClose={closeMeasure}
+          onUse={(cm) => {
+            setLength(String(cm));
+            setMeasuredCm(cm);
+            setMeasuring(false);
+          }}
+        />
+      )}
     </div>
   );
 }
