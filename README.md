@@ -1,10 +1,11 @@
-# BC Salmon Map · DFO 淡水三文鱼分区
+# BC 钓鱼地图
 
-一个面向手机和桌面浏览器的双语三文鱼钓场地图，将 Fisheries and
-Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜索、筛选和
-导航的互动界面。
+一个面向手机和桌面浏览器的双语淡水钓鱼地图。三文鱼河把 Fisheries and
+Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成可以搜索、筛选和导航的
+界面。第 2 区（低陆平原）另外标出 GoFishBC 放流的鳟鱼湖，以及常见鲈鱼湖。
+钓到的鱼可以记在账号里，愿意分享的长度可以上排行榜。
 
-在线版本：[bc-salmon-map-region2.derekzhan.chatgpt.site](https://bc-salmon-map-region2.derekzhan.chatgpt.site)
+在线版本：[bcdfo-swkp.vercel.app](https://bcdfo-swkp.vercel.app/)
 
 官方数据源（页面顶部下拉列表可切换）：
 
@@ -19,11 +20,18 @@ Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜�
 | Region 7 奥米内卡-皮斯河 | 1 | [region7](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region7-eng.html) |
 | Region 8 奥卡纳根 | 5 | [region8](https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region8-eng.html) |
 
+表里的水域条目是 DFO 河流表格的行数。放鱼湖和鲈鱼湖不在这张表里，目前只覆盖第 2 区。
+
 ## 功能
 
 - 中英文界面切换
 - 支持手机和桌面浏览器的响应式布局
-- 顶部下拉列表切换 DFO 区域，列表、筛选器、地图和全区规定同步切换
+- 顶部下拉列表切换 DFO 区域，列表、筛选器和地图一起切换
+- 第 2 区可以在全部、三文鱼河、虹鳟放鱼湖、鲈鱼湖之间切换。放鱼湖来自
+  GoFishBC，每条写明放流日期、鱼种、阶段（成鱼、一龄、鱼苗）和条数，页面
+  标出这份记录同步的日期。鲈鱼湖（本拿比鹿湖、Hatzic、Cultus 等）是手工整理的
+  常驻水域，没有放流记录就不会写成放了鱼。中文湖名、岸钓说明写在
+  [`app/lake-data.ts`](app/lake-data.ts)，刷新放流数据不会覆盖它们
 - 按水域、边界、鱼种（帝王鲑／银鲑／红鲑／粉鲑／狗鲑，仅显示该区实际出现的
   鱼种）、在表列日期内及禁钓区域筛选
 - 水域目录的状态逐个鱼种判定后取最宽松的结果：只禁钓帝王鲑、银鲑仍可保留的
@@ -34,8 +42,8 @@ Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜�
 - 底图默认使用高清卫星影像，便于查看真实河道和进入路线，可随时切回街道图
 - 地图右上角可一键铺满整个浏览器窗口，按 Esc 或再点一次退出
 - 展示季节、保留限额、不得保留、渔具限制和禁钓规定
-- 列出 DFO 表格上方的全区通用规定（每日与持有上限、年度限额、体长要求、
-  成年帝王鲑定义、Squamish 流域合计限额等）
+- 全区通用规定（每日与持有上限、年度限额、体长、成年帝王鲑定义等）留在数据里，
+  供识鱼助手使用，地图页不再单独印出那一条横栏
 - 获取当前位置，并可调用地图应用导航到边界或参考位置
 - 直接跳转 DFO 官方来源，方便出发前复核最新公告
 - 「钓到鱼了」识鱼助手（顶栏和每个河段卡片里各有一个入口）：选好河段，对照
@@ -69,9 +77,10 @@ Oceans Canada（DFO）BC 省 8 个淡水区的表格规定整理成更容易搜�
   分享出来的长度排序。数据存在 Supabase，密钥只在服务端使用。
 - 我的渔获（`/log`）：识鱼助手看完结论后点「带走了」或「放生了」，连同压缩后
   的照片先记在本机。用邮箱和密码登录后，记录和照片跟着账号走，另一台设备
-  登录同一个账号就能看到。排行榜和附近鱼情不含这些照片。五种鲑鱼的图鉴按
-  钓到的鱼种点亮；每条记录可生成 1080×1350 的渔获卡，用系统分享或保存图片。
-  没有照片时显示对应鱼种的默认图。
+  登录同一个账号就能看到。排行榜和附近鱼情不含这些照片。三文鱼、虹鳟、鲈鱼
+  都能记；鲑鱼图鉴按钓到的鱼种点亮，今年留了多少、放了多少按太平洋时区的
+  日历年汇总。每条记录可生成 1080×1350 的渔获卡。没有照片时，五种鲑鱼显示
+  对应的默认图。
 - 可「添加到主屏幕」：带 Web App Manifest 和图标，打开后像独立 App 一样全屏。
 
 ## 地图绘制原则
@@ -184,6 +193,24 @@ Region 2 是唯一手工维护的区（见下），生成器不会碰它。为�
 需要注意：这些表格之外，DFO 还会通过季中 Fishery Notices 临时开关河，那部分
 不在本项目覆盖范围内，页面免责声明已提示读者核对公告。
 
+### 第 2 区湖泊放流
+
+[`scripts/build-lake-data.mjs`](scripts/build-lake-data.mjs) 从 GoFishBC 的放流
+接口抓取第 2 区、从上一年 1 月 1 日到运行当天的记录，湖心坐标来自 BC OpenMaps
+的 WDIC 多边形。名字里带 River 的放流会跳过，那些河归 DFO 的河流目录。生成文件
+是 [`app/stocked-lakes.generated.ts`](app/stocked-lakes.generated.ts)，请勿手工
+编辑。接口如果少返回了记录，脚本会直接失败，不写一个缺了一半的文件。
+
+```bash
+npm run lakes:refresh
+```
+
+[`.github/workflows/refresh-lakes.yml`](.github/workflows/refresh-lakes.yml)
+每天在 DFO 刷新之后重新抓取。只有放流记录变了，并且 `npm test` 全部通过，
+才会提交推送。仅仅同步日期变了不会产生一次提交，所以页面上的「放鱼同步于」
+是记录最后一次变化的日期。测试要求第 2 区至少 40 个湖，并且 Lafarge、Rice、
+Como、Green Timbers、Mill 都还在。也可在 Actions 页面手动触发。
+
 ## 红线几何
 
 红线几何位于
@@ -227,9 +254,10 @@ python3 scripts/preview-map.py 14 scripts/preview.png <spot-id…> --satellite
 出发前请务必核对：
 
 1. 对应区域的 DFO 官方表格和季中 Fishery Notices；
-2. B.C. Freshwater Fishing Regulations Synopsis；
-3. 有效钓鱼执照及适用附加许可；
-4. 现场边界标志、禁钓标志和政府设施周围的限制。
+2. B.C. Freshwater Fishing Regulations Synopsis（湖的配额和特别限制以这份为准）；
+3. GoFishBC 放流表（湖上的日期和条数以这份为准）；
+4. 有效钓鱼执照及适用附加许可；
+5. 现场边界标志、禁钓标志和政府设施周围的限制。
 
 ## 技术栈
 
@@ -274,15 +302,28 @@ npm run lint
 # 对照 DFO 官网检查手写的第 2 区规定
 npm run region2:diff -- --refresh
 
+# 重新抓取第 2 区 GoFishBC 放流并写回生成文件
+npm run lakes:refresh
+
 # 启动已生成的生产构建
 npm run start
 ```
 
 ## 部署
 
-标准 Next.js 项目，Vercel 使用默认设置即可：构建命令 `npm run build`，输出
-目录 `.next`，无需额外环境变量。根布局通过 `headers()` 推导 Open Graph 图片
-的绝对地址，因此首页按需服务端渲染，而不是导出为静态文件。
+标准 Next.js 项目，Vercel 的构建命令是 `npm run build`，输出目录 `.next`。
+根布局通过 `headers()` 推导 Open Graph 图片的绝对地址，因此首页按需服务端
+渲染，而不是导出为静态文件。
+
+地图和规定不需要环境变量。登录、私人渔获、附近鱼情和排行榜需要 Supabase：
+
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY`（只放在服务端，不要进浏览器）
+- `NEXT_PUBLIC_SUPABASE_URL`（与 `SUPABASE_URL` 相同）
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`（与 `SUPABASE_PUBLISHABLE_KEY` 相同）
+
+Supabase 的邮箱确认和重设密码，要把本站的 `/auth/callback` 加进允许跳转的地址。
 
 地图回归测试会检查：
 
@@ -319,7 +360,9 @@ npm run start
 - 晨昏窗口不越过日出日落，月相、距满月／新月天数与实际天象一致；
 - 水文、潮汐、天气三个接口的解析（24 小时涨落、高低潮判定、缺值跳过）以及
   `/api/conditions` 对未知河段返回 404；
-- `/log` 页面、Web App Manifest 与 PNG 图标、`apple-touch-icon` 和主题色都在。
+- `/log` 页面、Web App Manifest 与 PNG 图标、`apple-touch-icon` 和主题色都在；
+- 第 2 区放鱼湖至少 40 个，坐标落在区内，Lafarge、Rice、Como、Green Timbers、
+  Mill 都有成鱼放流，鲈鱼湖至少 5 个。
 - 规定引用的每个 FN 编号都有对应的通知记录，数据里也没有任何不被规定引用的
   通知；通知正文不含 DFO 的通用套话。
 
@@ -327,7 +370,11 @@ npm run start
 
 ```text
 app/
-  FishingExplorer.tsx        互动地图、区域下拉列表、筛选器和详情界面
+  FishingExplorer.tsx        互动地图、区域和河／湖切换、筛选器和详情界面
+  LakeCard.tsx               湖泊卡片：放流记录、岸钓说明、省法规入口
+  lake-data.ts               湖的中文名、鲈鱼和岸钓说明（手工），以及生成数据的读取
+  stocked-lakes.generated.ts GoFishBC 放流与坐标（勿手工编辑）
+  BrandLogo.tsx              站点标记
   CatchChecker.tsx           「钓到鱼了」识鱼助手面板与鲑鱼示意图
   catch-check.ts             限额解析与「能否带走」判定（纯函数）
   PhotoMeasure.tsx           拍照量鱼浮层
@@ -356,6 +403,7 @@ app/
 scripts/
   dfo-regions.mjs            DFO 页面抓取与 rowspan/colspan 表格解析
   build-region-data.mjs      由 DFO 表格生成 region-data.generated.ts
+  build-lake-data.mjs        由 GoFishBC 与 WDIC 生成 stocked-lakes.generated.ts
   diff-region2.mjs           列出手写的第 2 区规定与 DFO 官网不一致的行
   waterway-specs.mjs         每行 DFO 条目对应的水域与边界定义
   build-waterway-paths.mjs   由 Overpass 生成 waterway-paths.ts
@@ -375,12 +423,15 @@ tests/
   conditions.test.mjs        水文／潮汐／天气解析与晨昏窗口
   measure.test.mjs           照片量鱼换算
   catch-log.test.mjs         图鉴统计
+  lakes.test.mjs             第 2 区放鱼湖与鲈鱼湖
   ts-resolve.mjs             让 node 直接加载 app/ 下的 TypeScript 模块
 ```
 
 ## 数据与署名
 
 - 渔业规定来源：Fisheries and Oceans Canada
+- 湖泊放流：Freshwater Fisheries Society of BC（[GoFishBC](https://www.gofishbc.com/stocked-fish/)）
+- 湖心坐标：BC OpenMaps，WDIC waterbody polygons
 - 地图底图及河道几何：© OpenStreetMap contributors，数据遵循 ODbL
 - 河流水位：Environment and Climate Change Canada 实时水文数据（临时数据，
   未经审核）
@@ -388,6 +439,7 @@ tests/
 - 天气预报：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）
 - 日月计算：[suncalc](https://github.com/mourner/suncalc)
 
-DFO 规定可能随季节和 Fishery Notice 更新。更新本项目数据时，先跑
+DFO 规定可能随季节和 Fishery Notice 更新。更新河流数据时，先跑
 `npm run regions:refresh` 重新抓取表格，再更新测试；地图边界必须重新核对，
-不能仅依靠水域名称自动生成整条红线。
+不能仅依靠水域名称自动生成整条红线。更新第 2 区放流时跑
+`npm run lakes:refresh`。两条都有每天的 GitHub Action，平时不用手跑。

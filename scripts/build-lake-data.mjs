@@ -100,6 +100,11 @@ async function main() {
 
   const payload = curlJson(url);
   const rows = payload.rows ?? [];
+  const total = typeof payload.total === "number" ? payload.total : rows.length;
+  if (rows.length === 0 || rows.length < total) {
+    console.error(`GoFishBC returned ${rows.length} of ${total} releases. Refusing to write a partial file.`);
+    process.exit(1);
+  }
 
   const byKey = new Map();
   for (const row of rows) {

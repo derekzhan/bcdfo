@@ -1,0 +1,88 @@
+# Re-downloads Region 2 stocking releases from GoFishBC and pushes them, so the
+# lake dates on the map do not sit on a snapshot from the last manual run.
+#
+# Nothing is committed unless the full suite passes. A date-only change is not
+# a commit: the page should say when the releases last changed, not when the
+# job last looked. An empty or truncated download fails in the script and never
+# reaches the commit step.
+name: Refresh GoFishBC stocking
+
+on:
+  # Stocking trucks do not run on a published clock. Check daily, after the DFO
+  # refresh, so the two jobs do not push to main at the same minute.
+  # 13:47 UTC is early morning in BC.
+  schedule:
+    - cron: "47 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-lakes
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Re-download GoFishBC stocking
+        run: |
+          set -eo pipefail
+          npm run lakes:refresh | tee /tmp/lakes.log
+
+      - name: Build and test against the refreshed lakes
+        run: npm test
+
+      - name: Push the refreshed stocking
+        id: refresh
+        run: |
+          set -eo pipefail
+          if git diff --quiet -- app/stocked-lakes.generated.ts; then
+            echo "GoFishBC published no changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          content=$(git diff -U0 -- app/stocked-lakes.generated.ts | grep -E '^[+-]' | grep -v '^[+-]\{3\}' | grep -v stockingFetchedAt || true)
+          if [ -z "$content" ]; then
+            echo "Only the sync date changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/stocked-lakes.generated.ts
+          git commit --file - <<EOF
+          Refresh GoFishBC stocking
+
+          $(grep -E '^Wrote ' /tmp/lakes.log)
+          EOF
+          git push
+
+      - name: Report what happened
+        if: always()
+        run: |
+          {
+            echo "### GoFishBC stocking refresh"
+            echo
+            if [ "${{ steps.refresh.outputs.changed }}" = "true" ]; then
+              echo "Pushed refreshed stocking."
+            else
+              echo "No change published."
+            fi
+            echo
+            echo '```'
+            cat /tmp/lakes.log 2>/dev/null || echo "the refresh did not run"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
