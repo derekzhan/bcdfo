@@ -65,8 +65,10 @@ const copy = {
     away: (minutes: number) => (minutes < 60 ? `in ${minutes} min` : `in ${Math.round(minutes / 60)} h`),
     dawn: "Dawn",
     dusk: "Dusk",
+    yesterday: "Yesterday",
     today: "Today",
     tomorrow: "Tomorrow",
+    waterSameHours: "River level for these hours, the day before.",
     calm: "Settled forecast",
     rain: "Rain likely",
     wind: "Windy",
@@ -122,8 +124,10 @@ const copy = {
     away: (minutes: number) => (minutes < 60 ? `还有 ${minutes} 分钟` : `还有 ${Math.round(minutes / 60)} 小时`),
     dawn: "黎明",
     dusk: "黄昏",
+    yesterday: "昨天",
     today: "今天",
     tomorrow: "明天",
+    waterSameHours: "水位是上一天的同时刻。",
     calm: "天气平稳",
     rain: "可能下雨",
     wind: "风大",
@@ -227,23 +231,62 @@ function goodSpans(hours: Array<{ at: string; band: string }>) {
 
 const signed = (value: number, digits = 2) => `${value > 0 ? "+" : value < 0 ? "−" : "±"}${Math.abs(value).toFixed(digits)}`;
 
-function Sparkline({ series }: { series: Array<[string, number]> }) {
+const HOUR_MS = 3_600_000;
+
+function waterPoints(reading: WaterReading, windowStart: number) {
+  const windowEnd = windowStart + 24 * HOUR_MS;
+  const points = reading.series.filter(([at]) => {
+    const time = Date.parse(at);
+    return time >= windowStart && time <= windowEnd;
+  });
+  if (reading.level !== null) {
+    const time = Date.parse(reading.at);
+    const last = points.at(-1);
+    if (time >= windowStart && time <= windowEnd && (!last || time > Date.parse(last[0]))) {
+      points.push([reading.at, reading.level]);
+    }
+  }
+  return points;
+}
+
+function Sparkline({ series, windowStart }: { series: Array<[string, number]>; windowStart: number }) {
   if (series.length < 2) return null;
+  const windowEnd = windowStart + 24 * HOUR_MS;
   const values = series.map(([, level]) => level);
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
   const yOf = (level: number) => 4 + (1 - (level - min) / span) * 32;
-  const coords = values.map((level, index) => {
-    const x = (index / (values.length - 1)) * 100;
-    return `${x.toFixed(1)},${yOf(level).toFixed(1)}`;
+  const coords = series.map(([at, level]) => {
+    const x = ((Date.parse(at) - windowStart) / (windowEnd - windowStart)) * 100;
+    return { x, y: yOf(level) };
   });
-  const startY = yOf(values[0]).toFixed(1);
+  const points = coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`);
+  const startY = coords[0].y.toFixed(1);
+  const firstX = coords[0].x.toFixed(1);
+  const lastX = coords[coords.length - 1].x.toFixed(1);
   return (
     <svg className="conditions-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none" role="img">
-      <polygon className="conditions-sparkline-fill" points={`0,40 ${coords.join(" ")} 100,40`} />
-      <line className="conditions-sparkline-base" x1="0" y1={startY} x2="100" y2={startY} vectorEffect="non-scaling-stroke" />
-      <polyline className="conditions-sparkline-line" points={coords.join(" ")} vectorEffect="non-scaling-stroke" />
+      <polygon className="conditions-sparkline-fill" points={`${firstX},40 ${points.join(" ")} ${lastX},40`} />
+      <line className="conditions-sparkline-base" x1={firstX} y1={startY} x2={lastX} y2={startY} vectorEffect="non-scaling-stroke" />
+      <polyline className="conditions-sparkline-line" points={points.join(" ")} vectorEffect="non-scaling-stroke" />
     </svg>
+  );
+}
+
+function HourAxis({ start, dayLabel }: { start: Date; dayLabel: (date: Date) => string }) {
+  return (
+    <div className="conditions-band-axis" aria-hidden="true">
+      {[0, 6, 12, 18, 24].map((hour) => {
+        const date = new Date(start.getTime() + hour * HOUR_MS);
+        const clock = clockFormat.format(date);
+        const edge = hour === 0 || hour === 24;
+        return (
+          <span key={hour} style={{ left: `${(hour / 24) * 100}%` }}>
+            {edge ? `${dayLabel(date)} ${clock}` : clock}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -264,13 +307,6 @@ function WaterBlock({ reading, language, time }: { reading: WaterReading; langua
           </span>
         )}
       </div>
-      <Sparkline series={reading.series} />
-      {reading.series.length >= 2 && (
-        <p className="conditions-spark-scale">
-          <span>{reading.series[0][1].toFixed(2)} m</span>
-          <span>{reading.series[reading.series.length - 1][1].toFixed(2)} m</span>
-        </p>
-      )}
       {waterRising(reading) && <p className="conditions-warning"><TriangleAlert size={14} />{text.risingWarning}</p>}
       <p className="conditions-meta">
         {`${text.gauge}${language === "zh" ? "：" : ": "}${reading.station.name}`}
@@ -359,11 +395,18 @@ export default function ConditionsPanel({ spot, language }: { spot: FishingSpot;
 
   const time = timeFormat(language);
   const todayKey = days[0].key;
-  const dayLabel = (date: Date) => (pacificDayKey(date) === todayKey ? text.today : text.tomorrow);
+  const dayLabel = (date: Date) => {
+    const key = pacificDayKey(date);
+    if (key === todayKey) return text.today;
+    if (key < todayKey) return text.yesterday;
+    return text.tomorrow;
+  };
   const data = load.status === "ready" ? load.data : null;
   const weather = data?.weather ?? null;
   const windows = fishingWindows(days, weather, now);
   const bands = hourBands(now, days, windows, weather, catches);
+  const bandStart = Date.parse(bands.hours[0].at);
+  const levelLine = data?.water ? waterPoints(data.water, bandStart - 24 * HOUR_MS) : [];
   const bestSpans = goodSpans(bands.hours);
   const weekday = new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en-CA", { timeZone: "America/Vancouver", weekday: "short" });
   const upcomingHours = (weather ?? []).filter((hour) => Date.parse(hour.at) >= now.getTime() - 3_600_000).filter((_, index) => index % 2 === 0).slice(0, 6);
@@ -428,22 +471,19 @@ export default function ConditionsPanel({ spot, language }: { spot: FishingSpot;
             />
           ))}
         </ol>
-        <div className="conditions-band-axis" aria-hidden="true">
-          {[0, 6, 12, 18].map((index) => {
-            const date = new Date(bands.hours[index].at);
-            const hour = clockFormat.format(date);
-            return <span key={index}>{index === 0 ? `${dayLabel(date)} ${hour}` : hour}</span>;
-          })}
-          <span>
-            {dayLabel(new Date(Date.parse(bands.hours[23].at) + 3_600_000))}{" "}
-            {clockFormat.format(new Date(Date.parse(bands.hours[23].at) + 3_600_000))}
-          </span>
-        </div>
+        <HourAxis start={new Date(bandStart)} dayLabel={dayLabel} />
         <p className="conditions-legend">
           <i className="is-good" />{text.good}
           <i className="is-ok" />{text.ok}
           <i className="is-poor" />{text.poor}
         </p>
+        {levelLine.length >= 2 && (
+          <>
+            <Sparkline series={levelLine} windowStart={bandStart - 24 * HOUR_MS} />
+            <HourAxis start={new Date(bandStart - 24 * HOUR_MS)} dayLabel={dayLabel} />
+            <p className="conditions-meta">{text.waterSameHours}</p>
+          </>
+        )}
         <p className="conditions-meta">{bands.used > 0 ? text.tuned(bands.used, bands.total) : text.scoreNote}</p>
       </div>
 

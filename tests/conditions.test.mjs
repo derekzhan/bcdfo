@@ -52,8 +52,8 @@ test("reads the latest gauge reading and how far the river moved in a day", () =
   assert.equal(reading.level, 0.81);
   assert.equal(reading.discharge, 4.11);
   assert.equal(reading.levelChange24h, 0.288);
-  assert.equal(reading.series.length, 25);
-  assert.equal(reading.series[0][0], "2026-12-06T03:00:00Z");
+  assert.equal(reading.series.length, 26);
+  assert.equal(reading.series[0][0], "2026-12-06T02:00:00Z");
   assert.equal(reading.series.at(-1)[0], "2026-12-07T03:00:00Z");
   assert.equal(waterRising(reading), false);
   assert.equal(waterRising({ ...reading, levelChange24h: 0.31 }), true);

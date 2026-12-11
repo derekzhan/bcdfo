@@ -110,8 +110,10 @@ export function parseHydrometric(body: { features?: HydrometricFeature[] }, stat
   const levelChange24h =
     latest.level !== null && earlier?.level != null ? Math.round((latest.level - earlier.level) * 1000) / 1000 : null;
 
+  // One hour before the day-ago mark, so a chart locked to the clock hour
+  // still has a point when the newest reading is a few minutes past the hour.
   const series = readings
-    .filter((reading) => reading.level !== null && reading.time >= dayAgo && new Date(reading.time).getUTCMinutes() === 0)
+    .filter((reading) => reading.level !== null && reading.time >= dayAgo - HOUR && new Date(reading.time).getUTCMinutes() === 0)
     .map((reading): [string, number] => [reading.at, reading.level!])
     .reverse();
 
