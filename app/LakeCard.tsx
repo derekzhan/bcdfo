@@ -10,7 +10,6 @@ import {
   MapPin,
   Navigation,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { Language } from "./fishing-data";
@@ -147,7 +146,6 @@ export default function LakeCard({
             </span>
             {lake.shoreFriendly && (
               <span className="lake-type-chip is-shore">
-                <Sparkles size={13} />
                 {text.shoreFriendly}
               </span>
             )}

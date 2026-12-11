@@ -3,7 +3,6 @@
 import {
   BookMarked,
   BookOpen,
-  CalendarDays,
   Camera,
   Check,
   ChevronDown,
@@ -23,7 +22,6 @@ import {
   Satellite,
   Search,
   ShieldAlert,
-  Sparkles,
   Ticket,
   Waves,
   X,
@@ -102,7 +100,7 @@ const ui = {
   en: {
     eyebrow: "DFO freshwater salmon regions",
     title: "Fishing Guide",
-    subtitle: "Explore listed salmon opportunities, boundaries and limits—without wrestling with a giant table.",
+    subtitle: "Today's salmon rules on the river. Stocking dates and counts on the lake.",
     search: "Search water or boundary…",
     all: "All waters",
     today: "Listed today",
@@ -188,9 +186,8 @@ const ui = {
     waterTypeLake: "Lakes",
   },
   zh: {
-    eyebrow: "BC 淡水全鱼种 · DFO 河流 + GoFishBC 放鱼湖",
     title: "钓场指南",
-    subtitle: "一图查看 DFO 三文鱼河流规章、GoFishBC 虹鳟放鱼湖泊与大温鲈鱼钓场。",
+    subtitle: "三文鱼河看当天能不能留。放鱼湖看日期和条数。",
     search: "搜索河流、湖泊或边界…",
     all: "全部水域",
     today: "在表列日期内",
@@ -1073,27 +1070,23 @@ export default function FishingExplorer() {
 
       <section className="intro">
         <div className="intro-content">
-          <p className="eyebrow"><Sparkles size={13} />{ui[language].eyebrow}</p>
           <h1>{ui[language].title}</h1>
           <p className="intro-copy">{ui[language].subtitle}</p>
-          <a className="intro-cta" href="#explorer">
-            {ui[language].explore}<ChevronDown size={16} />
-          </a>
         </div>
         <div className="hero-summary">
           <div className="hero-stat hero-stat-primary">
-            <span><MapPin size={16} />{ui[language].waters}</span>
             <strong>{regionSpots.length}</strong>
+            <span>{ui[language].waters}</span>
           </div>
           {regionLakes.length > 0 ? (
             <div className="hero-stat hero-stat-lake">
-              <span><Droplets size={16} />{ui[language].lakesStat}</span>
               <strong>{regionLakes.length}</strong>
+              <span>{ui[language].lakesStat}</span>
             </div>
           ) : (
             <div className="hero-stat">
-              <span><CalendarDays size={16} />{ui[language].liveNow}</span>
               <strong>{activeCount}</strong>
+              <span>{ui[language].liveNow}</span>
             </div>
           )}
           <div className="intro-meta">

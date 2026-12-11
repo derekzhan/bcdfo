@@ -13,7 +13,6 @@ import {
   LogOut,
   MapPin,
   Share2,
-  Sparkles,
   Trash2,
   Trophy,
   UserCheck,
@@ -64,10 +63,10 @@ type RecordFilter = "all" | "kept" | "released";
 
 const copy = {
   zh: {
-    eyebrow: "我的个人钓场日记",
+    eyebrow: "渔获",
     brand: "BC 钓鱼地图",
     title: "我的渔获",
-    lead: "每一次出钓、每一条三文鱼与图鉴进度，都在这里整齐归档。",
+    lead: "记在这台设备上。登录后，同一账号在其他设备也能看到。",
     local: "未登录时记录保存在本机浏览器；登录后自动同步到你的账号。排行榜仅显示主动勾选分享的渔获，不含照片。",
     account: "账号同步",
     signIn: "登录同步多设备",
@@ -129,10 +128,10 @@ const copy = {
     site: "BC 三文鱼地图 · DFO 规定查询",
   },
   en: {
-    eyebrow: "Personal angling log",
+    eyebrow: "Catch log",
     brand: "BC Fishing Map",
     title: "Catch log",
-    lead: "Every trip, every salmon, and your BC species collection in one place.",
+    lead: "Saved on this device. Sign in and the same account shows it on your other devices.",
     local: "Records stay on this device until you sign in, then sync across devices. The board only shows catches you choose to share—never photos.",
     account: "Account sync",
     signIn: "Sign in to sync",
@@ -494,7 +493,6 @@ export default function CatchLog() {
         {/* Hero Dashboard */}
         <section className="log-hero">
           <div className="log-hero-copy">
-            <p className="eyebrow"><Sparkles size={13} />{text.eyebrow}</p>
             <h1>{text.title}</h1>
             <p className="log-hero-lead">{text.lead}</p>
           </div>
