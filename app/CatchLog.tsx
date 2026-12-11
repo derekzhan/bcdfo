@@ -23,11 +23,24 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { localLogPlan } from "./account";
+import BrandLogo from "./BrandLogo";
 import { salmonSpecies, type Salmon } from "./catch-check";
-import { SalmonFigure } from "./CatchChecker";
-import { clearCatches, collection, daysThisMonth, deleteCatch, listCatches, yearSummary, type CatchRecord } from "./catch-log";
+import { FreshwaterFigure, SalmonFigure } from "./CatchChecker";
+import {
+  allSpeciesCollection,
+  clearCatches,
+  daysThisMonth,
+  deleteCatch,
+  listCatches,
+  loggableSpecies,
+  yearSummary,
+  type CatchRecord,
+  type FreshwaterSpecies,
+  type LoggableSpecies,
+} from "./catch-log";
 import { deviceId } from "./device";
 import { fishingSpots, speciesName, type Language } from "./fishing-data";
+import { lakeSpeciesName, lakeSpots, type LakeSpecies } from "./lake-data";
 import { loadBoard, unshareCatch } from "./share-catch";
 import type { BoardEntry } from "./shared-catches";
 import { drawCatchCard } from "./share-card";
@@ -52,7 +65,7 @@ type RecordFilter = "all" | "kept" | "released";
 const copy = {
   zh: {
     eyebrow: "我的个人钓场日记",
-    brand: "BC 三文鱼地图",
+    brand: "BC 钓鱼地图",
     title: "我的渔获",
     lead: "每一次出钓、每一条三文鱼与图鉴进度，都在这里整齐归档。",
     local: "未登录时记录保存在本机浏览器；登录后自动同步到你的账号。排行榜仅显示主动勾选分享的渔获，不含照片。",
@@ -92,7 +105,7 @@ const copy = {
     ahead: (count: number) => (count === 0 ? "目前第 1 名" : `前面还有 ${count} 名`),
     back: "返回地图",
     goMap: "去地图记一笔",
-    collection: "三文鱼图鉴",
+    collection: "全鱼种图鉴",
     found: (found: number, total: number) => `已点亮 ${found} / ${total} 种`,
     count: (count: number) => `${count} 条`,
     longest: (cm: number) => `最长 ${cm} cm`,
@@ -117,7 +130,7 @@ const copy = {
   },
   en: {
     eyebrow: "Personal angling log",
-    brand: "BC Salmon Map",
+    brand: "BC Fishing Map",
     title: "Catch log",
     lead: "Every trip, every salmon, and your BC species collection in one place.",
     local: "Records stay on this device until you sign in, then sync across devices. The board only shows catches you choose to share—never photos.",
@@ -158,7 +171,7 @@ const copy = {
     ahead: (count: number) => (count === 0 ? "#1 on the board" : `${count} ahead of you`),
     back: "Map",
     goMap: "Log a catch on the map",
-    collection: "Salmon collection",
+    collection: "All-species collection",
     found: (found: number, total: number) => `${found} / ${total} species`,
     count: (count: number) => (count === 1 ? "1 fish" : `${count} fish`),
     longest: (cm: number) => `best ${cm} cm`,
@@ -194,14 +207,25 @@ const whenFormat = (language: Language) =>
     hourCycle: "h23",
   });
 
+function logSpeciesLabel(species: LoggableSpecies, language: Language): string {
+  if (species in speciesName[language]) {
+    return speciesName[language][species as Salmon];
+  }
+  return lakeSpeciesName[language][species as LakeSpecies] ?? species;
+}
+
 const waterOf = (record: CatchRecord, language: Language) => {
   const spot = fishingSpots.find((item) => item.id === record.spotId);
-  return spot ? spot.water[language] : record.spotId;
+  if (spot) return spot.water[language];
+  const lake = lakeSpots.find((item) => item.id === record.spotId);
+  return lake ? lake.water[language] : record.spotId;
 };
 
 const waterName = (entry: { spotId: string; spotName: string }, language: Language) => {
   const spot = fishingSpots.find((item) => item.id === entry.spotId);
-  return spot ? spot.water[language] : entry.spotName;
+  if (spot) return spot.water[language];
+  const lake = lakeSpots.find((item) => item.id === entry.spotId);
+  return lake ? lake.water[language] : entry.spotName;
 };
 
 const defaultPhoto: Record<Salmon, string> = {
@@ -212,7 +236,7 @@ const defaultPhoto: Record<Salmon, string> = {
   Chum: "/salmon/chum.jpg",
 };
 
-function Thumbnail({ photo, species }: { photo?: Blob; species: Salmon }) {
+function Thumbnail({ photo, species }: { photo?: Blob; species: LoggableSpecies }) {
   // The ref owns the object URL so it is released with the element.
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
@@ -223,8 +247,20 @@ function Thumbnail({ photo, species }: { photo?: Blob; species: Salmon }) {
     },
     [photo],
   );
-  // eslint-disable-next-line @next/next/no-img-element -- a local blob, or a static species plate
-  return photo ? <img className="log-thumb" ref={attach} alt="" /> : <img className="log-thumb is-default" src={defaultPhoto[species]} alt="" />;
+  if (photo) {
+    // eslint-disable-next-line @next/next/no-img-element -- a local blob
+    return <img className="log-thumb" ref={attach} alt="" />;
+  }
+  const plate = species in defaultPhoto ? defaultPhoto[species as Salmon] : null;
+  if (plate) {
+    // eslint-disable-next-line @next/next/no-img-element -- a static species plate
+    return <img className="log-thumb is-default" src={plate} alt="" />;
+  }
+  return (
+    <span className="log-thumb is-freshwater" aria-hidden="true">
+      <FreshwaterFigure species={species as FreshwaterSpecies} />
+    </span>
+  );
 }
 
 type Card = { url: string; file: File };
@@ -318,18 +354,18 @@ export default function CatchLog() {
     return () => window.removeEventListener("keydown", onKey);
   }, [card, closeCard]);
 
-  const progress = useMemo(() => collection(records ?? []), [records]);
+  const progress = useMemo(() => allSpeciesCollection(records ?? []), [records]);
   const summary = useMemo(() => yearSummary(records ?? [], new Date()), [records]);
   const monthDaysCount = useMemo(
     () => daysThisMonth((records ?? []).map((record) => record.createdAt), new Date()),
     [records],
   );
-  const caught = salmonSpecies.filter((species) => summary.entries[species].count > 0);
+  const caught = loggableSpecies.filter((species) => summary.entries[species].count > 0);
   const yearSentence = caught.length
     ? text.yearCaught(
         summary.year,
         caught
-          .map((species) => text.yearSpecies(speciesName[language][species], summary.entries[species].count))
+          .map((species) => text.yearSpecies(logSpeciesLabel(species, language), summary.entries[species].count))
           .join(language === "zh" ? "、" : ", "),
       )
     : text.yearEmpty(summary.year);
@@ -361,8 +397,8 @@ export default function CatchLog() {
 
   const makeCard = async (record: CatchRecord) => {
     const blob = await drawCatchCard(record.photo, {
-      species: speciesName[language][record.species],
-      speciesEn: speciesName.en[record.species],
+      species: logSpeciesLabel(record.species, language),
+      speciesEn: logSpeciesLabel(record.species, "en"),
       length: record.lengthCm !== undefined ? `${record.lengthCm} cm` : undefined,
       water: waterOf(record, language),
       when: when.format(new Date(record.createdAt)),
@@ -400,7 +436,7 @@ export default function CatchLog() {
     <main className="site-shell log-page">
       <header className="topbar log-topbar">
         <Link className="brand-lockup" href="/">
-          <div className="brand-mark"><Waves size={21} /></div>
+          <div className="brand-mark"><BrandLogo size={26} /></div>
           <div className="brand-copy">
             <span>{text.eyebrow}</span>
             <strong>{text.brand}</strong>
@@ -526,9 +562,13 @@ export default function CatchLog() {
                       const entry = summary.entries[species];
                       return (
                         <li key={species}>
-                          <SalmonFigure species={species} />
+                          {salmonSpecies.includes(species as Salmon) ? (
+                            <SalmonFigure species={species as Salmon} />
+                          ) : (
+                            <FreshwaterFigure species={species as FreshwaterSpecies} />
+                          )}
                           <span>
-                            <strong>{text.yearSpecies(speciesName[language][species], entry.count)}</strong>
+                            <strong>{text.yearSpecies(logSpeciesLabel(species, language), entry.count)}</strong>
                             <small>{text.yearDetail(entry.kept, entry.count - entry.kept, entry.longestCm)}</small>
                           </span>
                         </li>
@@ -560,7 +600,7 @@ export default function CatchLog() {
                       <Thumbnail photo={record.photo} species={record.species} />
                       <div className="log-record">
                         <div className="log-record-top">
-                          <strong>{speciesName[language][record.species]}</strong>
+                          <strong>{logSpeciesLabel(record.species, language)}</strong>
                           {record.lengthCm !== undefined && <span className="log-length-pill">{record.lengthCm} cm</span>}
                           <em className={record.kept ? "is-kept" : "is-released"}>
                             {record.kept ? text.kept : text.released}
@@ -599,12 +639,17 @@ export default function CatchLog() {
                 <div className="log-progress-fill" style={{ width: `${(progress.found / progress.total) * 100}%` }} />
               </div>
               <ul className="log-collection">
-                {salmonSpecies.map((species) => {
+                {loggableSpecies.map((species) => {
                   const entry = progress.entries[species];
+                  const isSalmon = salmonSpecies.includes(species as Salmon);
                   return (
                     <li key={species} className={entry.count ? "is-found" : ""} data-collection={species}>
-                      <SalmonFigure species={species} />
-                      <strong>{speciesName[language][species]}</strong>
+                      {isSalmon ? (
+                        <SalmonFigure species={species as Salmon} />
+                      ) : (
+                        <FreshwaterFigure species={species as FreshwaterSpecies} />
+                      )}
+                      <strong>{logSpeciesLabel(species, language)}</strong>
                       <small>
                         {entry.count
                           ? [text.count(entry.count), entry.longestCm !== undefined ? text.longest(entry.longestCm) : ""].filter(Boolean).join(" · ")

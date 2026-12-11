@@ -3000,27 +3000,76 @@ input:focus-visible {
 
 /* Every card and the footer link to the same DFO table, so the topbar copy is
    the one to drop when the catch button needs the room. */
+@media (max-width: 760px) {
+  .topbar .tips-nav,
+  .topbar .log-nav,
+  .topbar .licence-nav {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .topbar .tips-nav span,
+  .topbar .log-nav span,
+  .topbar .licence-nav span {
+    display: none;
+  }
+
+  .topbar .tips-nav svg,
+  .topbar .log-nav svg,
+  .topbar .licence-nav svg {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 480px) {
   .topbar {
-    gap: 5px;
+    gap: 6px;
+    padding: 8px 10px;
+    min-height: 54px;
   }
 
   .topbar .dfo-link {
     display: none;
   }
 
+  .topbar .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .topbar .brand-copy strong {
+    font-size: 13.5px;
+    letter-spacing: -0.01em;
+  }
+
+  .topbar .tips-nav,
+  .topbar .log-nav,
+  .topbar .licence-nav {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
   .topbar .catch-button {
+    height: 36px;
     margin-right: 0;
+    padding: 0 11px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    flex-shrink: 0;
   }
 
   .topbar .language-button {
-    padding: 0 8px;
-  }
-}
-
-@media (max-width: 380px) {
-  .topbar .source-link {
-    display: none;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    flex-shrink: 0;
   }
 }
 
@@ -3031,12 +3080,9 @@ input:focus-visible {
 }
 
 .tips-nav span,
+.licence-nav span,
 .tips-page .source-link {
   white-space: nowrap;
-}
-
-.tips-nav span {
-  display: inline;
 }
 
 .tips-layout {
@@ -5421,3 +5467,718 @@ input:focus-visible {
     justify-content: flex-end;
   }
 }
+
+/* Multi-species mode tabs & lake explorer */
+.mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 6px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 36, 30, 0.08);
+  box-shadow: 0 8px 24px rgba(13, 46, 38, 0.05);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #29453d;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.mode-tab:hover {
+  background: rgba(13, 92, 73, 0.07);
+  color: #0d4a3a;
+}
+
+.mode-tab em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(13, 92, 73, 0.1);
+  color: #0d5c49;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mode-tab.is-active {
+  background: linear-gradient(135deg, #0d5c49 0%, #11715a 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(13, 92, 73, 0.24);
+}
+
+.mode-tab.is-active em {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.hero-stat-lake {
+  background: linear-gradient(145deg, rgba(14, 116, 144, 0.12), rgba(255, 255, 255, 0.85));
+  border-color: rgba(14, 116, 144, 0.22);
+}
+
+.hero-stat-lake span {
+  color: #0e7490;
+}
+
+/* Lake markers & status colours */
+/* Lake palette kept apart from the river status colours (green, amber, teal-blue,
+   red, grey): magenta for fresh stocking, deep indigo for bass, light sky for other lakes. */
+.marker-lake-fresh {
+  color: #c026d3;
+}
+
+.marker-lake-bass {
+  color: #3730a3;
+}
+
+.marker-lake {
+  color: #0ea5e9;
+}
+
+.map-marker.is-lake-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 6px;
+  transform: rotate(-45deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: currentColor;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+
+.map-marker.is-lake-marker b {
+  transform: rotate(45deg);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.map-marker.is-lake-marker.is-selected {
+  transform: rotate(-45deg) scale(1.22);
+  box-shadow: 0 0 0 5px rgba(8, 145, 178, 0.28), 0 8px 18px rgba(15, 23, 42, 0.36);
+}
+
+.status-lake-fresh {
+  background: rgba(192, 38, 211, 0.12);
+  color: #a21caf;
+}
+
+.status-lake-bass {
+  background: rgba(55, 48, 163, 0.12);
+  color: #3730a3;
+}
+
+.status-lake {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0369a1;
+}
+
+.range-status.is-lake-status {
+  background: rgba(14, 116, 144, 0.94);
+  color: #ffffff;
+}
+
+/* Directory section dividers */
+.list-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #3f6158;
+  border-top: 1px solid rgba(15, 36, 30, 0.07);
+  background: rgba(244, 249, 246, 0.72);
+}
+
+.list-group-heading.is-lake {
+  color: #0e7490;
+  background: rgba(236, 250, 253, 0.78);
+}
+
+.list-group-heading em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* Lake detail card */
+.lake-detail {
+  display: grid;
+  gap: 13px;
+}
+
+.lake-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lake-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lake-type-chip.is-shore {
+  background: rgba(13, 92, 73, 0.11);
+  color: #0d5c49;
+}
+
+.lake-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #274139;
+}
+
+.lake-section {
+  display: grid;
+  gap: 8px;
+}
+
+.lake-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lake-section-head small {
+  font-size: 11.5px;
+  color: #547269;
+}
+
+.lake-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #17372f;
+}
+
+.lake-species-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lake-species-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #edf7f4;
+  border: 1px solid rgba(13, 92, 73, 0.16);
+  color: #0d5c49;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lake-species-pill.is-bass {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.22);
+  color: #4338ca;
+}
+
+.lake-empty-stocking {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f8f7;
+  color: #4b675f;
+  font-size: 12.5px;
+}
+
+.stocking-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.stocking-timeline li {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f6fafb;
+  border: 1px solid rgba(14, 116, 144, 0.12);
+  display: grid;
+  gap: 4px;
+}
+
+.stocking-timeline li.is-catchable {
+  background: linear-gradient(135deg, #f0fbfd 0%, #f6faf8 100%);
+  border-color: rgba(8, 145, 178, 0.24);
+}
+
+.stocking-row-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.stocking-row-top strong {
+  font-size: 12.5px;
+  color: #0f2c25;
+}
+
+.stocking-stage {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(15, 44, 37, 0.08);
+  color: #2c4a41;
+}
+
+.stocking-stage.is-catchable {
+  background: rgba(8, 145, 178, 0.15);
+  color: #0e7490;
+}
+
+.stocking-ago {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0e7490;
+}
+
+.stocking-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #46645b;
+}
+
+.stocking-row-meta strong {
+  color: #0f2c25;
+}
+
+.lake-special-rules {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid rgba(217, 119, 6, 0.26);
+  display: grid;
+  gap: 6px;
+}
+
+.lake-special-rules .lake-section-title {
+  color: #92400e;
+}
+
+.lake-special-rules ul,
+.lake-provincial-box ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3b4f49;
+}
+
+.lake-provincial-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f4f8f6;
+  border: 1px solid rgba(15, 36, 30, 0.08);
+  display: grid;
+  gap: 6px;
+}
+
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .mode-tabs {
+    padding: 5px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .mode-tab {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+}
+
+.list-sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(248, 252, 250, 0.76);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 8px 24px rgba(13, 46, 38, 0.06);
+}
+
+@media (max-width: 760px) {
+  .explorer {
+    overflow: clip;
+  }
+
+  .list-sticky-top {
+    top: 52px;
+    z-index: 30;
+    padding-top: 6px;
+    background: rgba(248, 252, 250, 0.78);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 10px 24px rgba(13, 46, 38, 0.08);
+  }
+
+  .topbar {
+    top: 0;
+  }
+}
+
+.list-sticky-top .list-header {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+  padding-bottom: 10px;
+}
+
+.list-type-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.list-type-filter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid rgba(15, 36, 30, 0.08);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #36544c;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.list-type-filter button:hover {
+  background: #f0f7f4;
+  color: #0d5c49;
+}
+
+.list-type-filter button em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.list-type-filter button.is-active {
+  background: #0d5c49;
+  border-color: #0d5c49;
+  color: #ffffff;
+}
+
+.list-type-filter button.is-active em {
+  opacity: 0.92;
+}
+
+
+
+/* Desktop: the page scrolls, and the map plus the directory's title and river/lake
+   switch stay pinned under the sticky topbar. The directory list is no longer a
+   nested scroller here, so the whole panel scrolls with the page. */
+@media (min-width: 761px) {
+  .topbar {
+    top: 0;
+  }
+
+  .explorer {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    align-items: start;
+  }
+
+  .map-wrap:not(.is-fullscreen) {
+    position: sticky;
+    top: 72px;
+    height: calc(100vh - 90px);
+    min-height: 520px;
+    align-self: start;
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .water-list {
+    max-height: none;
+    overflow: visible;
+    border-radius: 0 24px 24px 0;
+  }
+
+  .list-sticky-top {
+    position: sticky;
+    top: 62px;
+    z-index: 25;
+    padding-top: 6px;
+    border-radius: 0 24px 0 0;
+    background: rgba(248, 252, 250, 0.76);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 8px 24px rgba(13, 46, 38, 0.07);
+  }
+}
+
+/* Tips guide lake sections & all-species collection icon */
+.tips-section-title {
+  margin: 26px 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #13352c;
+}
+
+.lake-tips-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.lake-tip-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 36, 30, 0.09);
+  box-shadow: 0 8px 22px rgba(13, 46, 38, 0.05);
+  display: grid;
+  gap: 8px;
+}
+
+.lake-tip-badge {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.11);
+  color: #0e7490;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lake-tip-card h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #0f2c25;
+}
+
+.lake-tip-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3a564e;
+}
+
+.lake-tip-card ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #243f37;
+}
+
+.log-freshwater-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 116, 144, 0.1);
+  color: #0e7490;
+}
+
+
+/* Topbar sits flush against the top edge on every page: no rounded corners. */
+.topbar {
+  border-radius: 0;
+}
+
+.catch-species-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.catch-species-tabs button {
+  height: 36px;
+  border: 1px solid rgba(15, 36, 30, 0.12);
+  border-radius: 11px;
+  background: #f5f9f7;
+  color: #2f4e45;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catch-species-tabs button.is-active {
+  background: #0d5c49;
+  border-color: #0d5c49;
+  color: #ffffff;
+}
+
+.lake-species-icon {
+  color: #0e7490;
+}
+
+.catch-lake-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: #92400e;
+}
+
+.catch-lake-length {
+  margin-top: 10px;
+}
+
+.catch-log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.catch-save-kept,
+.catch-save-released {
+  flex: 1 1 130px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.catch-save-kept {
+  border: 1px solid #0d5c49;
+  background: #0d5c49;
+  color: #ffffff;
+}
+
+.catch-save-kept:hover:not(:disabled) {
+  background: #094638;
+}
+
+.catch-save-released {
+  border: 1px solid rgba(15, 36, 30, 0.18);
+  background: #ffffff;
+  color: #163029;
+}
+
+.catch-save-released:hover:not(:disabled) {
+  background: #f2f7f5;
+  border-color: rgba(15, 36, 30, 0.3);
+}
+
+.catch-save-kept:disabled,
+.catch-save-released:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.catch-log-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(13, 92, 73, 0.08);
+  color: #0d5c49;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.catch-log-saved a {
+  margin-left: 4px;
+  text-decoration: underline;
+  color: #094638;
+}
+
+.catch-official-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0d5c49;
+}
+
+/* Freshwater species thumbnail: same square as a photo, the figure fills it. */
+.log-thumb.is-freshwater {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: rgba(14, 116, 144, 0.08);
+}
+
+.log-thumb.is-freshwater .salmon-figure {
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+

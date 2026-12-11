@@ -1,12 +1,17 @@
 import { isAccountId } from "../../account";
 import { listNames, removeObject, storage } from "../../catch-storage";
 import { fishingSpots } from "../../fishing-data";
+import { lakeSpots } from "../../lake-data";
 import { parseLogRecord, type LogRecord } from "../../log-sync";
 import { currentUser } from "../../supabase/server";
 
 export const dynamic = "force-dynamic";
 
 const BUCKET = "catch-log";
+
+// Catches can happen at a DFO river or a stocked/bass lake.
+const knownWater = (id: string) =>
+  fishingSpots.find((spot) => spot.id === id) ?? lakeSpots.find((lake) => lake.id === id);
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -37,7 +42,7 @@ export async function GET(request: Request) {
       try {
         const response = await storage(`object/${BUCKET}/${owner}/${name}`);
         if (!response?.ok) return null;
-        const parsed = parseLogRecord(await response.json(), (spotId) => fishingSpots.find((spot) => spot.id === spotId));
+        const parsed = parseLogRecord(await response.json(), knownWater);
         if (!parsed) return null;
         return { ...parsed, hasPhoto: photos.has(parsed.id) };
       } catch {
@@ -74,7 +79,7 @@ export async function POST(request: Request) {
   } catch {
     return json({ error: "bad-json" }, 400);
   }
-  const record = parseLogRecord(parsed, (spotId) => fishingSpots.find((spot) => spot.id === spotId));
+  const record = parseLogRecord(parsed, knownWater);
   if (!record) return json({ error: "bad-catch" }, 400);
   const response = await storage(`object/${BUCKET}/${owner}/${record.id}.json`, {
     method: "POST",

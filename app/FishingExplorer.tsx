@@ -7,6 +7,7 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Droplets,
   ExternalLink,
   Fish,
   FishingHook,
@@ -23,13 +24,16 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Ticket,
   Waves,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BrandLogo from "./BrandLogo";
 import CatchChecker from "./CatchChecker";
 import ConditionsPanel from "./ConditionsPanel";
+import LakeCard from "./LakeCard";
 import NoticeDetails from "./NoticeDetails";
 import PopularSpotList, { popularMarkerHtml, popularSpotPopup } from "./PopularSpots";
 import { popularSpotsOn } from "./popular-spots";
@@ -48,10 +52,24 @@ import {
   type Language,
   type Species,
 } from "./fishing-data";
+import {
+  isFreshlyStocked,
+  lakeHasBass,
+  lakeHasTrout,
+  lakeSpeciesName,
+  lakeSpots,
+  latestCatchableStocking,
+  latestStocking,
+  stockingFetchedAt,
+  type LakeSpot,
+} from "./lake-data";
 import { useLanguage } from "./use-language";
 import { waterwayPaths } from "./waterway-paths";
 
+type CategoryMode = "all" | "salmon" | "trout" | "bass";
+type WaterTypeFilter = "all" | "river" | "lake";
 type Filter = "all" | "today" | "closures" | Species;
+type LakeFilter = "all" | "catchable" | "shore" | "kokanee" | "cutthroat";
 type Basemap = "street" | "satellite";
 
 // Region 2's reaches are hand verified; the other regions are generated from the
@@ -83,7 +101,7 @@ const basemapTiles = {
 const ui = {
   en: {
     eyebrow: "DFO freshwater salmon regions",
-    title: "Salmon Water Guide",
+    title: "Fishing Guide",
     subtitle: "Explore listed salmon opportunities, boundaries and limits—without wrestling with a giant table.",
     search: "Search water or boundary…",
     all: "All waters",
@@ -147,11 +165,32 @@ const ui = {
     exitFullscreen: "Exit full window (Esc)",
     catchCheck: "My catch",
     catchCheckHere: "Caught one here?",
+    modeAll: "All waters",
+    modeSalmon: "Salmon · Rivers",
+    modeTrout: "Stocked Trout · Lakes",
+    modeBass: "Bass & Warmwater",
+    lakeAll: "All lakes",
+    lakeCatchable: "Catchable trout",
+    lakeShore: "Shore & dock",
+    lakeCutthroat: "Cutthroat",
+    lakeKokanee: "Kokanee",
+    lakesStat: "stocked & bass lakes",
+    lakeLegendFresh: "Recent stocking",
+    lakeLegendBass: "Bass lake",
+    lakeLegendOther: "Trout lake",
+    sectionRivers: "DFO Salmon Rivers",
+    sectionLakes: "Lakes · Trout & Bass (GoFishBC)",
+    lakesRegionNotice: "Lake stocking data currently covers Region 2 (Lower Mainland). Switch to Region 2 to explore its trout & bass lakes.",
+    switchToRegion2: "View Region 2 lakes",
+    stockingUpdated: "GoFishBC stocking synced ",
+    waterTypeAll: "All",
+    waterTypeRiver: "Rivers",
+    waterTypeLake: "Lakes",
   },
   zh: {
-    eyebrow: "DFO 淡水三文鱼分区",
-    title: "三文鱼钓场指南",
-    subtitle: "把官方表格变成好查、好懂、可导航的钓场地图。",
+    eyebrow: "BC 淡水全鱼种 · DFO 河流 + GoFishBC 放鱼湖",
+    title: "钓场指南",
+    subtitle: "一图查看 DFO 三文鱼河流规章、GoFishBC 虹鳟放鱼湖泊与大温鲈鱼钓场。",
     search: "搜索河流、湖泊或边界…",
     all: "全部水域",
     today: "在表列日期内",
@@ -215,6 +254,27 @@ const ui = {
     exitFullscreen: "退出铺满（Esc）",
     catchCheck: "钓到鱼了",
     catchCheckHere: "在这里钓到鱼了",
+    modeAll: "全部水域",
+    modeSalmon: "三文鱼 · 河流",
+    modeTrout: "虹鳟放鱼 · 湖泊",
+    modeBass: "鲈鱼及其他",
+    lakeAll: "全部湖泊",
+    lakeCatchable: "已放成鱼",
+    lakeShore: "岸钓/栈桥友好",
+    lakeCutthroat: "割喉鳟",
+    lakeKokanee: "科卡尼",
+    lakesStat: "个放鱼/鲈鱼湖泊",
+    lakeLegendFresh: "近期放鱼湖",
+    lakeLegendBass: "鲈鱼湖",
+    lakeLegendOther: "放鱼/常驻湖",
+    sectionRivers: "河流 · DFO 三文鱼规章",
+    sectionLakes: "湖泊 · 虹鳟放鱼 & 鲈鱼（GoFishBC）",
+    lakesRegionNotice: "湖泊放鱼与鲈鱼数据目前优先覆盖第 2 区（低陆平原）。可切换至第 2 区查看虹鳟与鲈鱼湖泊。",
+    switchToRegion2: "切到第 2 区看湖泊",
+    stockingUpdated: "GoFishBC 放鱼同步于 ",
+    waterTypeAll: "全部",
+    waterTypeRiver: "河流",
+    waterTypeLake: "湖泊",
   },
 } as const;
 
@@ -235,23 +295,30 @@ function markerClass(kind: ReturnType<typeof currentKind>, selected: boolean) {
 
 function FishingMap({
   spots,
+  lakes,
   selected,
+  selectedLake,
   language,
   regionId,
   onSelect,
+  onSelectLake,
   popularFocus,
 }: {
   spots: FishingSpot[];
+  lakes: LakeSpot[];
   selected: FishingSpot | null;
+  selectedLake: LakeSpot | null;
   language: Language;
   regionId: string;
   onSelect: (id: string) => void;
+  onSelectLake: (id: string) => void;
   popularFocus: { id: string; at: number } | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
+  const lakeLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
   const waterwayLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
   const locationLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
   const popularLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
@@ -300,6 +367,7 @@ function FishingMap({
       map.on("popupopen", () => setPopupOpen(true)).on("popupclose", () => setPopupOpen(false));
       waterwayLayerRef.current = leaflet.layerGroup().addTo(map);
       markerLayerRef.current = leaflet.layerGroup().addTo(map);
+      lakeLayerRef.current = leaflet.layerGroup().addTo(map);
       popularLayerRef.current = leaflet.layerGroup().addTo(map);
       locationLayerRef.current = leaflet.layerGroup().addTo(map);
       mapRef.current = map;
@@ -383,7 +451,7 @@ function FishingMap({
       });
       const marker = L.marker(point.coordinates, { icon, keyboard: true });
       marker.bindTooltip(
-        `${spot.water[language]} · ${point.kind === "start" ? ui[language].boundaryStart : ui[language].referencePoint}`,
+        `${spot.water.en} · ${point.kind === "start" ? ui[language].boundaryStart : ui[language].referencePoint}`,
         {
         direction: "top",
         offset: [0, -34],
@@ -397,11 +465,63 @@ function FishingMap({
     const placed = spots
       .map((spot) => getBoundaryStart(spot)?.coordinates)
       .filter((value): value is [number, number] => Boolean(value));
-    if (placed.length > 1 && !selected) {
+    if (placed.length > 1 && !selected && !selectedLake) {
       map.fitBounds(L.latLngBounds(placed), { padding: [34, 34], maxZoom: 9 });
     }
 
-  }, [spots, selected, language, onSelect, mapEpoch]);
+  }, [spots, selected, selectedLake, language, onSelect, mapEpoch]);
+
+  // Draw lake markers (GoFishBC stocked trout & bass/warmwater lakes).
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const layer = lakeLayerRef.current;
+    if (!L || !map || !layer) return;
+    layer.clearLayers();
+
+    lakes.forEach((lake) => {
+      const fresh = isFreshlyStocked(lake, 60);
+      const hasBass = lakeHasBass(lake);
+      const tone = fresh ? "lake-fresh" : hasBass ? "lake-bass" : "lake";
+      const badge = language === "zh" ? "湖" : "L";
+      const isSel = selectedLake?.id === lake.id;
+      const icon = L.divIcon({
+        className: "marker-shell",
+        html: `<span class="map-marker marker-${tone} is-lake-marker${isSel ? " is-selected" : ""}"><b>${badge}</b></span>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+      });
+      const latest = latestCatchableStocking(lake) ?? latestStocking(lake);
+      const tipDetail = latest
+        ? `${latest.date} · ${latest.quantity.toLocaleString()}`
+        : lake.species.slice(0, 2).map((s) => lakeSpeciesName[language][s]).join(" / ");
+      const marker = L.marker(lake.coordinates, {
+        icon,
+        keyboard: true,
+        zIndexOffset: isSel ? 700 : fresh ? 250 : 120,
+      });
+      marker.bindTooltip(`${lake.water[language]} · ${tipDetail}`, {
+        direction: "top",
+        offset: [0, -18],
+        opacity: 0.96,
+      });
+      marker.on("click", () => onSelectLake(lake.id));
+      marker.addTo(layer);
+    });
+
+    if (spots.length === 0 && lakes.length > 1 && !selectedLake) {
+      map.fitBounds(
+        L.latLngBounds(lakes.map((l) => l.coordinates)),
+        { padding: [34, 34], maxZoom: 10 },
+      );
+    }
+  }, [lakes, spots.length, selectedLake, language, onSelectLake, mapEpoch]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedLake) return;
+    map.flyTo(selectedLake.coordinates, Math.max(map.getZoom(), 13), { duration: 0.65 });
+  }, [selectedLake, mapEpoch]);
 
   useEffect(() => {
     const L = leafletRef.current;
@@ -627,10 +747,24 @@ function FishingMap({
         <div className="location-error">{language === "zh" ? "无法读取当前位置" : "Location unavailable"}</div>
       )}
       {tileError && <div className="location-error is-tile-error">{ui[language].tileError}</div>}
-      {!spots.some((spot) => getBoundaryStart(spot)) && (
+      {!spots.some((spot) => getBoundaryStart(spot)) && lakes.length === 0 && (
         <div className="range-status is-text-only">
           <MapPin size={15} />
           {ui[language].regionUnmapped}
+        </div>
+      )}
+      {selectedLake && (
+        <div className="range-status is-lake-status">
+          <Droplets size={15} />
+          {(() => {
+            const latest = latestCatchableStocking(selectedLake) ?? latestStocking(selectedLake);
+            if (latest) {
+              return language === "zh"
+                ? `${selectedLake.water.zh} · ${latest.date} 放流 ${latest.quantity.toLocaleString()} 条${lakeSpeciesName.zh[latest.species]}`
+                : `${selectedLake.water.en} · Stocked ${latest.date} (${latest.quantity.toLocaleString()} ${lakeSpeciesName.en[latest.species]})`;
+            }
+            return `${selectedLake.water[language]} · ${selectedLake.species.map((s) => lakeSpeciesName[language][s]).join(language === "zh" ? " / " : " / ")}`;
+          })()}
         </div>
       )}
       {selected && (
@@ -650,12 +784,23 @@ function FishingMap({
         </div>
       )}
       <div className="map-legend" aria-label={language === "zh" ? "地图图例" : "Map legend"}>
-        <span className="boundary-legend"><i>{language === "zh" ? "起" : "S"}</i>{ui[language].boundaryStart}</span>
-        <span className="boundary-legend is-reference"><i>{language === "zh" ? "参" : "R"}</i>{ui[language].referencePoint}</span>
+        {spots.length > 0 && (
+          <>
+            <span className="boundary-legend"><i>{language === "zh" ? "起" : "S"}</i>{ui[language].boundaryStart}</span>
+            <span className="boundary-legend is-reference"><i>{language === "zh" ? "参" : "R"}</i>{ui[language].referencePoint}</span>
+          </>
+        )}
         {popularHere.length > 0 && (
           <span className="popular-legend"><i><FishingHook size={11} /></i>{ui[language].popularLegend}</span>
         )}
-        {(["retain", "release", "gear", "closed", "pending", "inactive"] as const).map((kind) => (
+        {lakes.length > 0 && (
+          <>
+            <span><i className="legend-dot marker-lake-fresh" />{ui[language].lakeLegendFresh}</span>
+            <span><i className="legend-dot marker-lake-bass" />{ui[language].lakeLegendBass}</span>
+            <span><i className="legend-dot marker-lake" />{ui[language].lakeLegendOther}</span>
+          </>
+        )}
+        {spots.length > 0 && (["retain", "release", "gear", "closed", "pending", "inactive"] as const).map((kind) => (
           <span key={kind}><i className={`legend-dot marker-${kind}`} />{ui[language][kind]}</span>
         ))}
       </div>
@@ -703,12 +848,16 @@ function RuleList({ spot, language }: { spot: FishingSpot; language: Language })
 
 export default function FishingExplorer() {
   const [language, setLanguage] = useLanguage();
+  const [mode, setMode] = useState<CategoryMode>("all");
+  const [waterType, setWaterType] = useState<WaterTypeFilter>("all");
   const [filter, setFilter] = useState<Filter>("all");
+  const [lakeFilter, setLakeFilter] = useState<LakeFilter>("all");
   const [query, setQuery] = useState("");
   const [regionId, setRegionId] = useState(defaultRegionId);
   const [selectedId, setSelectedId] = useState<string | null>("alouette-upper");
+  const [selectedLakeId, setSelectedLakeId] = useState<string | null>(null);
   // Holds the reach the checker opened on; null means closed.
-  const [checking, setChecking] = useState<{ spot: FishingSpot | null } | null>(null);
+  const [checking, setChecking] = useState<{ spot: FishingSpot | null; lake: LakeSpot | null } | null>(null);
   const closeChecker = useCallback(() => setChecking(null), []);
   // Stamped so asking for the same spot twice still flies back to it.
   const [popularFocus, setPopularFocus] = useState<{ id: string; at: number } | null>(null);
@@ -722,8 +871,21 @@ export default function FishingExplorer() {
     () => fishingSpots.filter((spot) => spot.region === regionId),
     [regionId],
   );
+  const regionLakes = useMemo(
+    () => lakeSpots.filter((lake) => lake.region === regionId),
+    [regionId],
+  );
+  const troutLakesCount = useMemo(
+    () => regionLakes.filter((lake) => lakeHasTrout(lake) || lake.stocking.length > 0).length,
+    [regionLakes],
+  );
+  const bassLakesCount = useMemo(
+    () => regionLakes.filter((lake) => lakeHasBass(lake) || lake.species.includes("Kokanee")).length,
+    [regionLakes],
+  );
 
   const filtered = useMemo(() => {
+    if (mode === "trout" || mode === "bass") return [];
     const needle = query.trim().toLocaleLowerCase();
     return regionSpots
       .filter((spot) => {
@@ -743,28 +905,81 @@ export default function FishingExplorer() {
         const status = statusRank[currentKind(a)] - statusRank[currentKind(b)];
         return status || a.water[language].localeCompare(b.water[language], language === "zh" ? "zh-CN" : "en-CA");
       });
-  }, [filter, language, query, regionSpots]);
+  }, [filter, language, mode, query, regionSpots]);
+
+  const filteredLakes = useMemo(() => {
+    if (mode === "salmon") return [];
+    // In "all" mode, if user picked a salmon-only filter (like Chinook/Closures), hide lakes so the filter stays faithful.
+    if (mode === "all" && filter !== "all") return [];
+    const needle = query.trim().toLocaleLowerCase();
+    return regionLakes.filter((lake) => {
+      if (mode === "trout" && !lakeHasTrout(lake) && lake.stocking.length === 0) return false;
+      if (mode === "bass" && !lakeHasBass(lake) && !lake.species.includes("Kokanee")) return false;
+      if (mode === "trout" || mode === "bass") {
+        if (lakeFilter === "catchable" && !latestCatchableStocking(lake)) return false;
+        if (lakeFilter === "shore" && !lake.shoreFriendly) return false;
+        if (lakeFilter === "cutthroat" && !lake.species.includes("Cutthroat")) return false;
+        if (lakeFilter === "kokanee" && !lake.species.includes("Kokanee")) return false;
+      }
+      if (needle) {
+        const spText = lake.species.map((s) => `${lakeSpeciesName.en[s]} ${lakeSpeciesName.zh[s]}`).join(" ");
+        const searchable = `${lake.water.en} ${lake.water.zh} ${lake.town.en} ${lake.town.zh} ${spText}`.toLocaleLowerCase();
+        if (!searchable.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [filter, lakeFilter, mode, query, regionLakes]);
 
   const selected = regionSpots.find((spot) => spot.id === selectedId) ?? null;
+  const selectedLake = regionLakes.find((lake) => lake.id === selectedLakeId) ?? null;
+  const displayedRivers = waterType === "lake" ? [] : filtered;
+  const displayedLakes = waterType === "river" ? [] : filteredLakes;
   const activeCount = regionSpots.filter((spot) => spot.rules.some((item) => isRuleActive(item))).length;
-  const unmappedCount = regionSpots.filter((spot) => !getBoundaryStart(spot)).length;
+  const unmappedCount = displayedRivers.filter((spot) => !getBoundaryStart(spot)).length;
+  const totalVisibleCount = displayedRivers.length + displayedLakes.length;
 
   const changeRegion = (nextId: string) => {
     setRegionId(nextId);
     setSelectedId(null);
+    setSelectedLakeId(null);
+    setWaterType("all");
     setFilter("all");
+    setLakeFilter("all");
     setQuery("");
   };
 
+  const changeMode = (nextMode: CategoryMode) => {
+    setMode(nextMode);
+    setWaterType("all");
+    setFilter("all");
+    setLakeFilter("all");
+    if (nextMode === "trout" || nextMode === "bass") {
+      setSelectedId(null);
+    } else if (nextMode === "salmon") {
+      setSelectedLakeId(null);
+    }
+  };
+
   const selectSpot = (id: string) => {
+    setSelectedLakeId(null);
     setSelectedId(id);
     requestAnimationFrame(() => {
       document.querySelector(`[data-spot="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   };
 
+  const selectLake = (id: string) => {
+    setSelectedId(null);
+    setSelectedLakeId(id);
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-lake="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
   const resetFilters = () => {
+    setWaterType("all");
     setFilter("all");
+    setLakeFilter("all");
     setQuery("");
   };
 
@@ -780,26 +995,64 @@ export default function FishingExplorer() {
     { id: "closures", label: ui[language].closures },
   ];
 
+  const lakeFilters: { id: LakeFilter; label: string }[] = [
+    { id: "all", label: ui[language].lakeAll },
+    ...(mode === "trout" ? [{ id: "catchable" as const, label: ui[language].lakeCatchable }] : []),
+    { id: "shore", label: ui[language].lakeShore },
+    { id: "cutthroat", label: ui[language].lakeCutthroat },
+    { id: "kokanee", label: ui[language].lakeKokanee },
+  ];
+
+  const modeTabs: { id: CategoryMode; label: string; count: number }[] = [
+    { id: "all", label: ui[language].modeAll, count: regionSpots.length + regionLakes.length },
+    { id: "salmon", label: ui[language].modeSalmon, count: regionSpots.length },
+    { id: "trout", label: ui[language].modeTrout, count: troutLakesCount },
+    { id: "bass", label: ui[language].modeBass, count: bassLakesCount },
+  ];
+
   return (
     <main className="site-shell">
       <header className="topbar">
         <div className="brand-lockup">
-          <div className="brand-mark"><Waves size={21} /></div>
+          <div className="brand-mark"><BrandLogo size={26} /></div>
           <div className="brand-copy">
             <span>{`${language === "zh" ? "DFO 第 " + region.id + " 区" : "DFO Region " + region.id} · ${region.name[language]}`}</span>
-            <strong>{language === "zh" ? "BC 三文鱼地图" : "BC Salmon Map"}</strong>
+            <strong>{language === "zh" ? "BC 钓鱼地图" : "BC Fishing Map"}</strong>
           </div>
         </div>
         <div className="topbar-spacer" />
-        <Link className="source-link tips-nav" href="/tips">
+        <Link
+          className="source-link tips-nav"
+          href="/tips"
+          aria-label={language === "zh" ? "钓法" : "How to fish"}
+          title={language === "zh" ? "钓法" : "How to fish"}
+        >
           <BookOpen size={15} />
           <span>{language === "zh" ? "钓法" : "How to fish"}</span>
         </Link>
-        <Link className="source-link log-nav" href="/log" aria-label={language === "zh" ? "我的渔获" : "Catch log"} data-log-nav>
+        <Link
+          className="source-link log-nav"
+          href="/log"
+          aria-label={language === "zh" ? "我的渔获" : "Catch log"}
+          title={language === "zh" ? "我的渔获" : "Catch log"}
+          data-log-nav
+        >
           <BookMarked size={15} />
           <span>{language === "zh" ? "我的渔获" : "Catch log"}</span>
         </Link>
-        <button className="catch-button" type="button" onClick={() => setChecking({ spot: selected })} data-catch-open="topbar">
+        <a
+          className="source-link licence-nav"
+          href="https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/wild-system/wild-login"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={language === "zh" ? "购买鱼证" : "Buy a fishing licence"}
+          title={language === "zh" ? "购买 BC 淡水鱼证（省政府 WILD）" : "Buy a BC freshwater fishing licence (WILD)"}
+          data-licence-nav
+        >
+          <Ticket size={15} />
+          <span>{language === "zh" ? "购买鱼证" : "Licence"}</span>
+        </a>
+        <button className="catch-button" type="button" onClick={() => setChecking({ spot: selected, lake: selected ? null : selectedLake })} data-catch-open="topbar">
           <Camera size={16} />
           <span>{ui[language].catchCheck}</span>
         </button>
@@ -832,16 +1085,44 @@ export default function FishingExplorer() {
             <span><MapPin size={16} />{ui[language].waters}</span>
             <strong>{regionSpots.length}</strong>
           </div>
-          <div className="hero-stat">
-            <span><CalendarDays size={16} />{ui[language].liveNow}</span>
-            <strong>{activeCount}</strong>
-          </div>
+          {regionLakes.length > 0 ? (
+            <div className="hero-stat hero-stat-lake">
+              <span><Droplets size={16} />{ui[language].lakesStat}</span>
+              <strong>{regionLakes.length}</strong>
+            </div>
+          ) : (
+            <div className="hero-stat">
+              <span><CalendarDays size={16} />{ui[language].liveNow}</span>
+              <strong>{activeCount}</strong>
+            </div>
+          )}
           <div className="intro-meta">
             <span>{`${ui[language].updated}${sourceModifiedFor(regionId, language) ?? "—"}`}</span>
-            <span className="source-note"><Check size={12} />{ui[language].sourceNote}</span>
+            {regionLakes.length > 0 ? (
+              <span className="source-note"><Droplets size={12} />{`${ui[language].stockingUpdated}${stockingFetchedAt}`}</span>
+            ) : (
+              <span className="source-note"><Check size={12} />{ui[language].sourceNote}</span>
+            )}
           </div>
         </div>
       </section>
+
+      <nav className="mode-tabs" role="tablist" aria-label={language === "zh" ? "鱼种与水域类型" : "Species and water type"}>
+        {modeTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={mode === tab.id}
+            className={`mode-tab${mode === tab.id ? " is-active" : ""}`}
+            onClick={() => changeMode(tab.id)}
+            data-mode-tab={tab.id}
+          >
+            <span>{tab.label}</span>
+            <em>{tab.count}</em>
+          </button>
+        ))}
+      </nav>
 
       <section className="controlbar" aria-label={language === "zh" ? "搜索和筛选" : "Search and filters"}>
         <label className="region-picker">
@@ -867,41 +1148,100 @@ export default function FishingExplorer() {
           )}
         </label>
         <div className="filters">
-          {filters.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              className={filter === item.id ? "is-active" : ""}
-              onClick={() => setFilter(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {mode === "trout" || mode === "bass"
+            ? lakeFilters.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={lakeFilter === item.id ? "is-active" : ""}
+                  onClick={() => setLakeFilter(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))
+            : filters.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={filter === item.id ? "is-active" : ""}
+                  onClick={() => setFilter(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
         </div>
         <div className="result-count">
-          <strong>{filtered.length}</strong> {ui[language].results}
-          <span>·</span>
-          <strong>{activeCount}</strong> {ui[language].active}
+          {mode === "trout" || mode === "bass" ? (
+            <>
+              <strong>{filteredLakes.length}</strong> {ui[language].lakesStat}
+            </>
+          ) : (
+            <>
+              <strong>{filtered.length}</strong> {ui[language].results}
+              {filteredLakes.length > 0 && (
+                <>
+                  <span>·</span>
+                  <strong>{filteredLakes.length}</strong> {ui[language].lakesStat}
+                </>
+              )}
+              <span>·</span>
+              <strong>{activeCount}</strong> {ui[language].active}
+            </>
+          )}
         </div>
       </section>
 
       <section className="explorer" id="explorer">
         <FishingMap
-          spots={filtered}
+          spots={displayedRivers}
+          lakes={displayedLakes}
           selected={selected}
+          selectedLake={selectedLake}
           language={language}
           regionId={regionId}
           onSelect={selectSpot}
+          onSelectLake={selectLake}
           popularFocus={popularFocus}
         />
 
         <aside className="water-list" aria-label={language === "zh" ? "水域列表" : "Water list"}>
-          <div className="list-header">
-            <div>
-              <strong>{ui[language].listTitle}</strong>
-              <span>{ui[language].listHint}</span>
+          <div className="list-sticky-top">
+            <div className="list-header">
+              <div>
+                <strong>{ui[language].listTitle}</strong>
+                <span>{ui[language].listHint}</span>
+              </div>
+              <span className="list-count">{totalVisibleCount}</span>
             </div>
-            <span className="list-count">{filtered.length}</span>
+            <div className="list-type-filter" role="group" aria-label={language === "zh" ? "按河流或湖泊筛选" : "Filter by river or lake"}>
+              <button
+                type="button"
+                className={waterType === "all" ? "is-active" : ""}
+                onClick={() => setWaterType("all")}
+                aria-pressed={waterType === "all"}
+              >
+                <span>{ui[language].waterTypeAll}</span>
+                <em>{filtered.length + filteredLakes.length}</em>
+              </button>
+              <button
+                type="button"
+                className={waterType === "river" ? "is-active" : ""}
+                onClick={() => setWaterType("river")}
+                aria-pressed={waterType === "river"}
+              >
+                <span>{ui[language].waterTypeRiver}</span>
+                <em>{filtered.length}</em>
+              </button>
+              <button
+                type="button"
+                className={waterType === "lake" ? "is-active" : ""}
+                onClick={() => setWaterType("lake")}
+                aria-pressed={waterType === "lake"}
+              >
+                <span>{ui[language].waterTypeLake}</span>
+                <em>{filteredLakes.length}</em>
+              </button>
+            </div>
           </div>
           {unmappedCount > 0 && (
             <p className="list-notice">
@@ -911,21 +1251,35 @@ export default function FishingExplorer() {
                 : `${unmappedCount} ${ui.en.unmapped}`}
             </p>
           )}
-          {regionSpots.length === 0 ? (
+          {(mode === "trout" || mode === "bass") && regionLakes.length === 0 ? (
+            <div className="empty-state">
+              <Droplets size={26} />
+              <p>{ui[language].lakesRegionNotice}</p>
+              <button type="button" onClick={() => changeRegion("2")}>{ui[language].switchToRegion2}</button>
+            </div>
+          ) : mode === "salmon" && regionSpots.length === 0 ? (
             // Region 5 publishes prose instead of a table, so there is nothing
             // to filter and the region-wide rules below are the full listing.
             <div className="empty-state">
               <ShieldAlert size={26} />
               <p>{ui[language].regionEmpty}</p>
             </div>
-          ) : filtered.length === 0 ? (
+          ) : totalVisibleCount === 0 ? (
             <div className="empty-state">
               <Search size={26} />
               <p>{ui[language].noResults}</p>
               <button type="button" onClick={resetFilters}>{ui[language].reset}</button>
             </div>
           ) : (
-            filtered.map((spot, index) => {
+            <>
+              {mode === "all" && displayedRivers.length > 0 && displayedLakes.length > 0 && (
+                <div className="list-group-heading">
+                  <Waves size={14} />
+                  <span>{ui[language].sectionRivers}</span>
+                  <em>{displayedRivers.length}</em>
+                </div>
+              )}
+              {displayedRivers.map((spot, index) => {
               const isSelected = selectedId === spot.id;
               const kind = currentKind(spot);
               const boundaryPoint = getBoundaryStart(spot);
@@ -939,12 +1293,15 @@ export default function FishingExplorer() {
                   <button
                     type="button"
                     className="water-card-summary"
-                    onClick={() => setSelectedId(isSelected ? null : spot.id)}
+                    onClick={() => {
+                      setSelectedLakeId(null);
+                      setSelectedId(isSelected ? null : spot.id);
+                    }}
                     aria-expanded={isSelected}
                   >
                     <span className={`list-index marker-${kind}`}><b>{index + 1}</b></span>
                     <span className="water-card-title">
-                      <strong>{spot.water[language]}</strong>
+                      <strong>{spot.water.en}</strong>
                       <span>{spot.area[language]}</span>
                     </span>
                     <span className="card-meta">
@@ -1016,7 +1373,7 @@ export default function FishingExplorer() {
                       <RuleList spot={spot} language={language} />
                       <ConditionsPanel spot={spot} language={language} />
                       <PopularSpotList reachId={spot.id} language={language} onShow={showPopularSpot} />
-                      <button className="catch-here-button" type="button" onClick={() => setChecking({ spot })} data-catch-open="card">
+                      <button className="catch-here-button" type="button" onClick={() => setChecking({ spot, lake: null })} data-catch-open="card">
                         <Camera size={16} />{ui[language].catchCheckHere}
                       </button>
                       <div className="detail-actions">
@@ -1038,32 +1395,46 @@ export default function FishingExplorer() {
                   )}
                 </article>
               );
-            })
+            })}
+              {mode === "all" && displayedRivers.length > 0 && displayedLakes.length > 0 && (
+                <div className="list-group-heading is-lake">
+                  <Droplets size={14} />
+                  <span>{ui[language].sectionLakes}</span>
+                  <em>{displayedLakes.length}</em>
+                </div>
+              )}
+              {displayedLakes.map((lake, index) => (
+                <LakeCard
+                  key={lake.id}
+                  lake={lake}
+                  index={index}
+                  language={language}
+                  isSelected={selectedLakeId === lake.id}
+                  onCheckHere={() => setChecking({ spot: null, lake })}
+                  onToggle={() => {
+                    setSelectedId(null);
+                    setSelectedLakeId(selectedLakeId === lake.id ? null : lake.id);
+                  }}
+                />
+              ))}
+            </>
           )}
         </aside>
       </section>
 
-      <section className="safety-strip">
-        <div><ShieldAlert size={21} /><p>{ui[language].disclaimer}</p></div>
-        <div className="region-rules">
-          <strong>{ui[language].regionTitle}</strong>
-          <ul>
-            {region.notes.map((item) => (
-              <li key={item.en}>{item[language]}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       <footer>
-        <span>Built from the Fisheries and Oceans Canada recreational salmon tables.</span>
-        <a href={region.sourceUrl} target="_blank" rel="noreferrer">DFO Pacific Region <ExternalLink size={13} /></a>
+        <span>Built from DFO Pacific Region salmon tables, GoFishBC stocking reports, and BC Freshwater Fishing Regulations.</span>
+        <div className="footer-links">
+          <a href={region.sourceUrl} target="_blank" rel="noreferrer">DFO Pacific Region <ExternalLink size={13} /></a>
+          <a href="https://www.gofishbc.com/stocked-fish/" target="_blank" rel="noreferrer">GoFishBC Stocking <ExternalLink size={13} /></a>
+        </div>
       </footer>
 
       {checking && (
         <CatchChecker
           language={language}
           initialSpot={checking.spot}
+          initialLake={checking.lake}
           initialRegionId={regionId}
           onClose={closeChecker}
         />

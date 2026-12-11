@@ -6,9 +6,9 @@ export const viewport: Viewport = {
   themeColor: "#0d5c49",
 };
 
-const title = "BC Salmon Map | DFO Region 2 Fishing Guide";
+const title = "BC 钓鱼地图 | BC Freshwater Fishing Guide";
 const description =
-  "A bilingual, mobile-friendly map of the salmon opportunities, limits and boundaries listed by Fisheries and Oceans Canada for Region 2.";
+  "A bilingual, mobile-friendly map of BC freshwater fishing: DFO salmon rivers, stocked trout and bass lakes, limits and boundaries for Region 2.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       type: "website",
-      images: [{ url: `${origin}/og-v4.png`, width: 1732, height: 908, alt: "BC Salmon Map — highlighted fishing reach" }],
+      images: [{ url: `${origin}/og-v4.png`, width: 1732, height: 908, alt: "BC 钓鱼地图 — highlighted fishing reach" }],
     },
     twitter: {
       card: "summary_large_image",

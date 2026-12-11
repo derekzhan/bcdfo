@@ -74,8 +74,10 @@ test("server-renders the bilingual salmon explorer", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>BC Salmon Map/);
-  assert.match(html, /三文鱼钓场指南/);
+  assert.match(html, /<title>BC 钓鱼地图/);
+  assert.match(html, /钓场指南/);
+  assert.match(html, /data-licence-nav/);
+  assert.match(html, /wild-system\/wild-login/);
   assert.match(html, /Alouette/);
   assert.match(html, /Official DFO table|DFO 官方表格/);
   assert.match(html, /region2-eng\.html/);
@@ -88,20 +90,24 @@ test("removes the disposable starter and keeps product metadata", async () => {
     readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
 
-  assert.match(layout, /BC Salmon Map/);
+  assert.match(layout, /BC 钓鱼地图/);
   assert.match(packageJson, /"name": "bc-salmon-map"/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview", import.meta.url)));
 });
 
-test("renders the region-wide DFO notes that apply to every listing", async () => {
-  const html = await (await render()).text();
+test("keeps the region-wide DFO notes in the data without printing them on the page", async () => {
+  const [html, data] = await Promise.all([
+    (await render()).text(),
+    readFile(new URL("../app/fishing-data.ts", import.meta.url), "utf8"),
+  ]);
 
-  // Limits printed above the DFO table, not inside any single row.
-  assert.match(html, /每日上限为 4 条|daily limit for all species/i);
-  assert.match(html, /10 条超过 50 厘米|10 chinook over 50 cm/i);
-  assert.match(html, /Squamish/);
-  assert.match(html, /25 厘米|25 cm/);
+  // The bottom strip was removed; the notes stay in the typed data for later use.
+  assert.doesNotMatch(html, /全区通用 DFO 规定|Region-wide DFO rules/);
+  assert.match(data, /每日上限为 4 条|daily limit for all species/i);
+  assert.match(data, /10 条超过 50 厘米|10 chinook over 50 cm/i);
+  assert.match(data, /Squamish/);
+  assert.match(data, /25 厘米|25 cm/);
 });
 
 test("offers the street and satellite basemaps", async () => {

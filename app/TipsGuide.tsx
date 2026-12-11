@@ -1,24 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Languages, Waves } from "lucide-react";
-import { tipNotes } from "./tips-content";
+import { ExternalLink, Languages } from "lucide-react";
+import BrandLogo from "./BrandLogo";
+import { lakeTips, tipNotes } from "./tips-content";
 import { useLanguage } from "./use-language";
 
 const copy = {
   zh: {
     eyebrow: "钓友笔记 · 不是 DFO 规定",
-    brand: "BC 三文鱼地图",
-    title: "钓法",
-    lead: "这两篇是 Bill 河边笔记。配图和讲法都在原文里，点开就到小红书。能不能钓、能不能留，回来看地图上的 DFO 表格。",
+    brand: "BC 钓鱼地图",
+    title: "钓法指南",
+    lead: "涵盖河流三文鱼笔记与大温放鱼湖虹鳟、鲈鱼实用入门。能不能钓、能不能留，回来看地图上的官方规定。",
+    salmonSection: "河流三文鱼 · 钓友笔记",
+    lakeSection: "湖泊垂钓 · 虹鳟与鲈鱼入门",
     back: "地图",
     open: "打开原文",
   },
   en: {
     eyebrow: "Anglers' notes · not a DFO rule",
-    brand: "BC Salmon Map",
+    brand: "BC Fishing Map",
     title: "How to fish",
-    lead: "Both are from Bill's River Notes. The pictures and the explanation stay in the original posts; open them on Xiaohongshu. Whether you may fish or keep a fish is the DFO table on the map.",
+    lead: "River salmon notes plus practical shore guides for Lower Mainland stocked rainbow trout and bass lakes. Always verify limits on the map.",
+    salmonSection: "River salmon · Anglers' notes",
+    lakeSection: "Lake fishing · Trout & bass basics",
     back: "Map",
     open: "Open the note",
   },
@@ -32,7 +37,7 @@ export default function TipsGuide() {
     <main className="site-shell tips-page">
       <header className="topbar">
         <Link className="brand-lockup" href="/">
-          <div className="brand-mark"><Waves size={21} /></div>
+          <div className="brand-mark"><BrandLogo size={26} /></div>
           <div className="brand-copy">
             <span>{text.eyebrow}</span>
             <strong>{text.brand}</strong>
@@ -54,6 +59,7 @@ export default function TipsGuide() {
       <article className="tips-article tips-jump">
         <h1>{text.title}</h1>
         <p className="tips-lead">{text.lead}</p>
+        <h2 className="tips-section-title">{text.salmonSection}</h2>
         <div className="tips-notes">
           {tipNotes.map((note) => (
             <a key={note.href} className="tips-note" href={note.href} target="_blank" rel="noreferrer">
@@ -61,6 +67,22 @@ export default function TipsGuide() {
               <span>{note.about[language]}</span>
               <em>{text.open} <ExternalLink size={14} /></em>
             </a>
+          ))}
+        </div>
+
+        <h2 className="tips-section-title">{text.lakeSection}</h2>
+        <div className="lake-tips-grid">
+          {lakeTips.map((guide) => (
+            <section className="lake-tip-card" key={guide.id}>
+              <span className="lake-tip-badge">{guide.badge[language]}</span>
+              <h3>{guide.title[language]}</h3>
+              <p>{guide.summary[language]}</p>
+              <ul>
+                {guide.points.map((pt) => (
+                  <li key={pt.en}>{pt[language]}</li>
+                ))}
+              </ul>
+            </section>
           ))}
         </div>
       </article>

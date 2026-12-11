@@ -1,13 +1,27 @@
 import { salmonSpecies, type FinClip, type Salmon } from "./catch-check";
 import { pacificDayKey } from "./sky";
 
+export const freshwaterSpecies = [
+  "RainbowTrout",
+  "Cutthroat",
+  "Kokanee",
+  "LargemouthBass",
+  "SmallmouthBass",
+  "Perch",
+  "Sunfish",
+] as const;
+
+export type FreshwaterSpecies = (typeof freshwaterSpecies)[number];
+export type LoggableSpecies = Salmon | FreshwaterSpecies;
+export const loggableSpecies: readonly LoggableSpecies[] = [...salmonSpecies, ...freshwaterSpecies];
+
 // Lives only in this browser's IndexedDB. Nothing here talks to a server.
 export type CatchRecord = {
   id: string;
   createdAt: string;
   region: string;
   spotId: string;
-  species: Salmon;
+  species: LoggableSpecies;
   fin?: FinClip;
   lengthCm?: number;
   kept: boolean;
@@ -59,7 +73,7 @@ export type CollectionEntry = { count: number; kept: number; longestCm?: number 
 export function collection(records: CatchRecord[]) {
   const entries = Object.fromEntries(salmonSpecies.map((species) => [species, { count: 0, kept: 0 }])) as Record<Salmon, CollectionEntry>;
   for (const record of records) {
-    const entry = entries[record.species];
+    const entry = entries[record.species as Salmon];
     if (!entry) continue;
     entry.count += 1;
     if (record.kept) entry.kept += 1;
@@ -69,6 +83,21 @@ export function collection(records: CatchRecord[]) {
   }
   const found = salmonSpecies.filter((species) => entries[species].count > 0).length;
   return { entries, found, total: salmonSpecies.length };
+}
+
+export function allSpeciesCollection(records: CatchRecord[]) {
+  const entries = Object.fromEntries(loggableSpecies.map((species) => [species, { count: 0, kept: 0 }])) as Record<LoggableSpecies, CollectionEntry>;
+  for (const record of records) {
+    const entry = entries[record.species];
+    if (!entry) continue;
+    entry.count += 1;
+    if (record.kept) entry.kept += 1;
+    if (record.lengthCm !== undefined && (entry.longestCm === undefined || record.lengthCm > entry.longestCm)) {
+      entry.longestCm = record.lengthCm;
+    }
+  }
+  const found = loggableSpecies.filter((species) => entries[species].count > 0).length;
+  return { entries, found, total: loggableSpecies.length };
 }
 
 // Distinct Pacific calendar days in the current month. Two fish on one day
@@ -97,7 +126,7 @@ export function yearSummary(records: CatchRecord[], now: Date) {
     total: inYear.length,
     kept: inYear.filter((record) => record.kept).length,
     days,
-    entries: collection(inYear).entries,
+    entries: allSpeciesCollection(inYear).entries,
   };
 }
 

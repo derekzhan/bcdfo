@@ -28,7 +28,13 @@ import {
   type Salmon,
   type Verdict,
 } from "./catch-check";
-import { addCatch, shrinkPhoto } from "./catch-log";
+import {
+  addCatch,
+  freshwaterSpecies,
+  shrinkPhoto,
+  type FreshwaterSpecies,
+  type LoggableSpecies,
+} from "./catch-log";
 import { deviceId, newId, setStoredNickname, useNickname } from "./device";
 import { nearLimit } from "./measure";
 import { shareCatch } from "./share-catch";
@@ -44,6 +50,12 @@ import {
   type Language,
   type LocalizedText,
 } from "./fishing-data";
+import {
+  BC_SYNOPSIS_REGION2_URL,
+  lakeSpeciesName,
+  lakeSpots,
+  type LakeSpot,
+} from "./lake-data";
 import NoticeDetails from "./NoticeDetails";
 
 const provincialRegulations =
@@ -298,6 +310,128 @@ export function SalmonFigure({ species, detailed }: { species: Salmon; detailed?
   );
 }
 
+export function FreshwaterFigure({ species }: { species: FreshwaterSpecies }) {
+  const id = useId().replace(/:/g, "");
+  const isPanfish = species === "Sunfish";
+  const isBass = species === "LargemouthBass" || species === "SmallmouthBass";
+  const isPerch = species === "Perch";
+
+  const body = isPanfish
+    ? "M8 44 C 20 18, 62 12, 108 18 C 132 22, 144 33, 154 38 L 180 22 L 172 44 L 180 66 L 154 50 C 144 55, 132 66, 108 70 C 62 76, 20 70, 8 44 Z"
+    : isBass || isPerch
+      ? "M6 45 C 18 24, 56 18, 104 22 C 128 25, 142 35, 154 39 L 182 23 L 176 44 L 182 65 L 154 49 C 142 53, 128 63, 104 66 C 56 70, 18 64, 6 45 Z"
+      : bodyPath;
+
+  const palettes: Record<FreshwaterSpecies, { back: string; belly: string; fin: string }> = {
+    RainbowTrout: { back: "#4f6d5a", belly: "#e3ece6", fin: "#5e7a67" },
+    Cutthroat: { back: "#6c6f3e", belly: "#e9e6ce", fin: "#737245" },
+    Kokanee: { back: "#3c6882", belly: "#e4edf2", fin: "#4a748c" },
+    LargemouthBass: { back: "#3d5e37", belly: "#dfe8d8", fin: "#4a6b43" },
+    SmallmouthBass: { back: "#6f5d32", belly: "#e8dfb8", fin: "#7a6638" },
+    Perch: { back: "#8c8225", belly: "#f4df68", fin: "#d95b26" },
+    Sunfish: { back: "#2f6e62", belly: "#f0b44c", fin: "#427d70" },
+  };
+  const p = palettes[species];
+
+  return (
+    <svg className="salmon-figure" viewBox="0 -6 200 90" role="img" aria-label={lakeSpeciesName.en[species]}>
+      <defs>
+        <linearGradient id={`${id}-fw-fill`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={p.back} />
+          <stop offset="1" stopColor={p.belly} />
+        </linearGradient>
+        <clipPath id={`${id}-fw-clip`}>
+          <path d={body} />
+        </clipPath>
+      </defs>
+
+      {/* Dorsal fins */}
+      {isBass || isPerch ? (
+        <>
+          <path d="M56 23 L 64 9 L 74 11 L 84 13 L 94 21 Z" fill={p.back} />
+          <path d="M96 22 L 106 10 L 122 14 L 126 26 Z" fill={p.back} opacity="0.9" />
+        </>
+      ) : isPanfish ? (
+        <path d="M52 19 L 66 5 L 86 6 L 108 10 L 124 22 Z" fill={p.back} />
+      ) : (
+        <>
+          <path d="M74 23 L 86 8 L 100 23 Z" fill={p.back} />
+          <path d="M122 29 Q 128 21 134 30 Z" fill={p.back} />
+        </>
+      )}
+
+      {/* Lower fins */}
+      <path d="M72 64 L 82 76 L 90 64 Z" fill={p.fin} opacity="0.9" />
+      <path d="M110 61 L 122 72 L 128 58 Z" fill={p.fin} opacity="0.9" />
+
+      {/* Body */}
+      <path d={body} fill={`url(#${id}-fw-fill)`} />
+
+      <g clipPath={`url(#${id}-fw-clip)`}>
+        {/* Rainbow trout pink lateral stripe */}
+        {species === "RainbowTrout" && (
+          <path d="M24 44 Q 88 38, 152 44" stroke="#df6f8b" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.62" />
+        )}
+        {/* Cutthroat crimson jaw slash */}
+        {species === "Cutthroat" && (
+          <path d="M16 53 L 34 55" stroke="#d63b2f" strokeWidth="3.6" strokeLinecap="round" />
+        )}
+        {/* Kokanee subtle blue-silver sheen */}
+        {species === "Kokanee" && (
+          <path d="M30 42 Q 90 36, 150 42" stroke="#9ac6de" strokeWidth="5" fill="none" opacity="0.45" />
+        )}
+        {/* Largemouth bass dark horizontal lateral band */}
+        {species === "LargemouthBass" && (
+          <path d="M34 44 L 54 41 L 72 45 L 92 40 L 114 44 L 138 42 L 154 44" stroke="#1e311b" strokeWidth="6.5" strokeLinecap="round" fill="none" opacity="0.72" />
+        )}
+        {/* Smallmouth bass vertical tiger bars */}
+        {species === "SmallmouthBass" &&
+          [56, 72, 88, 104, 120, 136].map((x) => (
+            <path key={x} d={`M${x} 20 C ${x + 3} 34, ${x - 2} 46, ${x + 2} 58`} stroke="#453719" strokeWidth="4.5" fill="none" opacity="0.62" />
+          ))}
+        {/* Yellow perch dark saddle bars */}
+        {species === "Perch" &&
+          [54, 70, 86, 102, 118, 134].map((x) => (
+            <path key={x} d={`M${x} 18 L ${x + 2} 54`} stroke="#252814" strokeWidth="6" strokeLinecap="round" opacity="0.72" />
+          ))}
+        {/* Sunfish turquoise cheek stripes & orange spots */}
+        {species === "Sunfish" && (
+          <>
+            <path d="M20 46 Q 28 43, 36 47 M22 52 Q 30 49, 38 53" stroke="#2cb5c0" strokeWidth="2.2" fill="none" />
+            {[58, 74, 90, 106, 120].map((x) => (
+              <circle key={x} cx={x} cy={38 + (x % 3) * 5} r="2.2" fill="#e07428" opacity="0.85" />
+            ))}
+          </>
+        )}
+      </g>
+
+      {/* Spots for Rainbow & Cutthroat */}
+      {(species === "RainbowTrout" || species === "Cutthroat") &&
+        [
+          [54, 28], [66, 25], [78, 29], [90, 25], [104, 28], [116, 32],
+          [130, 35], [144, 38], [160, 34], [166, 44], [160, 52],
+        ].map(([cx, cy]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={species === "Cutthroat" ? 1.8 : 1.5} fill="#18221c" opacity="0.85" />
+        ))}
+
+      {/* Gill plate & pectoral fin */}
+      <path d="M36 31 C 42 40, 42 50, 36 58" stroke="#1d2a24" strokeOpacity="0.45" strokeWidth="1.4" fill="none" />
+      {species === "Sunfish" && (
+        <>
+          <circle cx="40" cy="43" r="3.2" fill="#111815" />
+          <circle cx="42.4" cy="43" r="1.5" fill="#dc2626" />
+        </>
+      )}
+      <path d="M34 52 L 46 62 L 48 52 Z" fill={p.fin} opacity="0.75" />
+
+      {/* Mouth & eye */}
+      <path d={species === "LargemouthBass" ? "M6 46 L 26 50" : "M6 44 L 21 47"} stroke="#1d2a24" strokeWidth="1.5" />
+      <circle cx="20" cy="39" r="2.7" fill={species === "SmallmouthBass" ? "#b45309" : "#101814"} />
+      <circle cx="20.8" cy="38.3" r="0.9" fill="#fff" />
+    </svg>
+  );
+}
+
 function AdiposeFigure({ language }: { language: Language }) {
   return (
     <svg className="adipose-figure" viewBox="0 -6 200 90" role="img" aria-label={copy[language].fin}>
@@ -425,20 +559,23 @@ const shorten = (text: string, max = 70) => (text.length > max ? `${text.slice(0
 export default function CatchChecker({
   language,
   initialSpot,
+  initialLake,
   initialRegionId,
   onClose,
 }: {
   language: Language;
   initialSpot: FishingSpot | null;
+  initialLake?: LakeSpot | null;
   initialRegionId: string;
   onClose: () => void;
 }) {
   const text = copy[language];
   const [today] = useState(() => new Date());
-  const [regionId, setRegionId] = useState(initialSpot?.region ?? initialRegionId);
-  const [spotId, setSpotId] = useState(initialSpot?.id ?? "");
-  const [editingSpot, setEditingSpot] = useState(!initialSpot);
-  const [species, setSpecies] = useState<Salmon | "other" | null>(null);
+  const [regionId, setRegionId] = useState(initialLake?.region ?? initialSpot?.region ?? initialRegionId);
+  const [spotId, setSpotId] = useState(initialLake?.id ?? initialSpot?.id ?? "");
+  const [editingSpot, setEditingSpot] = useState(!initialSpot && !initialLake);
+  const [speciesTab, setSpeciesTab] = useState<"salmon" | "lake">(initialLake ? "lake" : "salmon");
+  const [species, setSpecies] = useState<LoggableSpecies | "other" | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [finHelpOpen, setFinHelpOpen] = useState(false);
   const [fin, setFin] = useState<FinClip | undefined>();
@@ -484,7 +621,20 @@ export default function CatchChecker({
         ),
     [language, regionId],
   );
+  const regionLakes = useMemo(
+    () =>
+      lakeSpots
+        .filter((lake) => lake.region === regionId)
+        .sort((a, b) => a.water[language].localeCompare(b.water[language], language === "zh" ? "zh-CN" : "en-CA")),
+    [language, regionId],
+  );
   const spot = regionSpots.find((item) => item.id === spotId) ?? null;
+  const lake = regionLakes.find((item) => item.id === spotId) ?? null;
+  const activeWater = spot
+    ? { id: spot.id, region: spot.region, name: spot.water.en, sub: spot.area[language] }
+    : lake
+      ? { id: lake.id, region: lake.region, name: lake.water[language], sub: lake.town[language] }
+      : null;
   const region = regionById(regionId);
 
   const ordered = useMemo(() => {
@@ -496,7 +646,9 @@ export default function CatchChecker({
   }, [spot]);
 
   const lengthCm = length.trim() === "" ? undefined : Number(length);
-  const salmon = species && species !== "other" ? species : null;
+  const salmon = species && salmonSpecies.includes(species as Salmon) ? (species as Salmon) : null;
+  const freshwater =
+    species && freshwaterSpecies.includes(species as FreshwaterSpecies) ? (species as FreshwaterSpecies) : null;
   const result = spot && salmon ? checkCatch(spot, { species: salmon, fin, lengthCm }, today) : null;
   const closeToLimit =
     spot && salmon && result && lengthCm !== undefined && lengthCm === measuredCm
@@ -522,9 +674,10 @@ export default function CatchChecker({
   };
 
   const save = async (kept: boolean) => {
-    if (!spot || !salmon) return;
+    const chosenSpecies = salmon ?? freshwater;
+    if (!activeWater || !chosenSpecies) return;
     const name = nickname.trim();
-    if (shareOn && !name) {
+    if (shareOn && salmon && !name) {
       setSaveState("need-name");
       return;
     }
@@ -535,7 +688,7 @@ export default function CatchChecker({
       const lengthValue = lengthCm !== undefined && Number.isFinite(lengthCm) && lengthCm > 0 ? lengthCm : undefined;
       const actor = (await currentAccountId()) ?? deviceId();
       let shared = false;
-      if (shareOn) {
+      if (shareOn && salmon && spot) {
         setStoredNickname(name);
         shared = await shareCatch({
           id,
@@ -552,10 +705,10 @@ export default function CatchChecker({
       const record = {
         id,
         createdAt,
-        region: spot.region,
-        spotId: spot.id,
-        species: salmon,
-        fin,
+        region: activeWater.region,
+        spotId: activeWater.id,
+        species: chosenSpecies,
+        fin: salmon ? fin : undefined,
         lengthCm: lengthValue,
         kept,
         photo: photo ? await shrinkPhoto(photo) : undefined,
@@ -566,7 +719,7 @@ export default function CatchChecker({
       // The private log syncs even when the public board was left unchecked.
       void pushRecord(record);
       if (record.photo) void pushPhoto(record.id, record.photo);
-      setSaved({ key: answersKey, kept, shared, wantedShare: shareOn });
+      setSaved({ key: answersKey, kept, shared, wantedShare: Boolean(shareOn && salmon) });
       setSaveState("idle");
     } catch {
       setSaveState("failed");
@@ -593,15 +746,15 @@ export default function CatchChecker({
         <div className="catch-body">
           {/* Compact Location Bar */}
           <section className="catch-location-bar">
-            {spot && !editingSpot ? (
+            {activeWater && !editingSpot ? (
               <div className="catch-location-summary">
                 <div className="catch-location-info">
                   <MapPin size={16} />
                   <div>
-                    <strong>{spot.water[language]}</strong>
+                    <strong>{activeWater.name}</strong>
                     <span>
                       {language === "zh" ? `第 ${region.id} 区` : `Region ${region.id}`}
-                      {spot.area[language] ? ` · ${shorten(spot.area[language], 46)}` : ""}
+                      {activeWater.sub ? ` · ${shorten(activeWater.sub, 46)}` : ""}
                     </span>
                   </div>
                 </div>
@@ -613,7 +766,7 @@ export default function CatchChecker({
               <div className="catch-location-editor">
                 <div className="catch-location-editor-head">
                   <span><MapPin size={14} />{text.place}</span>
-                  {spot && (
+                  {activeWater && (
                     <button type="button" className="catch-location-toggle" onClick={() => setEditingSpot(false)}>
                       {text.donePlace}
                     </button>
@@ -635,17 +788,34 @@ export default function CatchChecker({
                     <select
                       value={spotId}
                       onChange={(event) => {
-                        setSpotId(event.target.value);
-                        if (event.target.value) setEditingSpot(false);
+                        const val = event.target.value;
+                        setSpotId(val);
+                        if (val) {
+                          setEditingSpot(false);
+                          if (regionLakes.some((l) => l.id === val)) setSpeciesTab("lake");
+                        }
                       }}
                       data-catch-spot
                     >
                       <option value="">{text.pickWater}</option>
-                      {regionSpots.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.area[language] ? `${item.water[language]} · ${shorten(item.area[language])}` : item.water[language]}
-                        </option>
-                      ))}
+                      {regionSpots.length > 0 && (
+                        <optgroup label={language === "zh" ? "河流 · DFO 三文鱼" : "Rivers · DFO Salmon"}>
+                          {regionSpots.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.area[language] ? `${item.water.en} · ${shorten(item.area[language])}` : item.water.en}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {regionLakes.length > 0 && (
+                        <optgroup label={language === "zh" ? "湖泊 · 虹鳟 / 鲈鱼" : "Lakes · Trout & Bass"}>
+                          {regionLakes.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {`${item.water.en} · ${item.town[language]}`}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </label>
                 </div>
@@ -690,34 +860,155 @@ export default function CatchChecker({
               </div>
             )}
 
-            <div className="species-grid">
-              {ordered.map(({ species: item, named }) => (
-                <button
-                  type="button"
-                  key={item}
-                  className={`species-card${species === item ? " is-active" : ""}${named ? "" : " is-unlisted"}`}
-                  aria-pressed={species === item}
-                  onClick={() => setSpecies(item)}
-                  data-species={item}
-                >
-                  {species === item && <span className="species-check"><Check size={12} /></span>}
-                  <SalmonFigure species={item} />
-                  <strong>{speciesName[language][item]}</strong>
-                  {language === "zh" && <small>{speciesName.en[item]}</small>}
-                  {!named && <em>{text.notListed}</em>}
-                </button>
-              ))}
+            <div className="catch-species-tabs" role="tablist">
               <button
                 type="button"
-                className={`species-card species-other${species === "other" ? " is-active" : ""}`}
-                aria-pressed={species === "other"}
-                onClick={() => setSpecies("other")}
-                data-species="other"
+                role="tab"
+                aria-selected={speciesTab === "salmon"}
+                className={speciesTab === "salmon" ? "is-active" : ""}
+                onClick={() => {
+                  setSpeciesTab("salmon");
+                  setSpecies(null);
+                }}
               >
-                <ShieldAlert size={20} />
-                <strong>{text.other}</strong>
+                {language === "zh" ? "三文鱼（5 种）" : "Salmon (5)"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={speciesTab === "lake"}
+                className={speciesTab === "lake" ? "is-active" : ""}
+                onClick={() => {
+                  setSpeciesTab("lake");
+                  setSpecies(null);
+                }}
+              >
+                {language === "zh" ? "湖泊鱼种（7 种）" : "Lake fish (7)"}
               </button>
             </div>
+
+            {speciesTab === "salmon" ? (
+              <div className="species-grid">
+                {ordered.map(({ species: item, named }) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={`species-card${species === item ? " is-active" : ""}${named ? "" : " is-unlisted"}`}
+                    aria-pressed={species === item}
+                    onClick={() => setSpecies(item)}
+                    data-species={item}
+                  >
+                    {species === item && <span className="species-check"><Check size={12} /></span>}
+                    <SalmonFigure species={item} />
+                    <strong>{speciesName[language][item]}</strong>
+                    {language === "zh" && <small>{speciesName.en[item]}</small>}
+                    {!named && <em>{text.notListed}</em>}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`species-card species-other${species === "other" ? " is-active" : ""}`}
+                  aria-pressed={species === "other"}
+                  onClick={() => setSpecies("other")}
+                  data-species="other"
+                >
+                  <ShieldAlert size={20} />
+                  <strong>{text.other}</strong>
+                </button>
+              </div>
+            ) : (
+              <div className="species-grid is-lake-grid">
+                {freshwaterSpecies.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={`species-card${species === item ? " is-active" : ""}`}
+                    aria-pressed={species === item}
+                    onClick={() => setSpecies(item)}
+                    data-species={item}
+                  >
+                    {species === item && <span className="species-check"><Check size={12} /></span>}
+                    <FreshwaterFigure species={item} />
+                    <strong>{lakeSpeciesName[language][item]}</strong>
+                    {language === "zh" && <small>{lakeSpeciesName.en[item]}</small>}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {freshwater && !activeWater && (
+              <p className="catch-note">
+                {language === "zh" ? "请先在上方选择水域（河流或湖泊），再查看该鱼种的规定。" : "Choose a river or lake above to see the rules for this species."}
+              </p>
+            )}
+
+            {freshwater && activeWater && (
+              <section className="catch-verdict verdict-retain" aria-live="polite">
+                <div className="catch-verdict-head">
+                  <span className="catch-verdict-icon"><CheckCircle2 size={22} /></span>
+                  <div>
+                    <strong>{lakeSpeciesName[language][freshwater]}</strong>
+                    <p>
+                      {freshwater === "RainbowTrout" || freshwater === "Cutthroat"
+                        ? language === "zh"
+                          ? "BC 第 2 区湖泊默认每日最多保留 4 条鳟鱼（其中超过 50 厘米最多 1 条）；具体湖泊如有特例以省政府 Synopsis 为准。"
+                          : "Region 2 lakes default: up to 4 trout/char per day (max 1 over 50 cm). Check BC Synopsis for lake-specific exceptions."
+                        : freshwater === "Kokanee"
+                          ? language === "zh"
+                            ? "BC 第 2 区科卡尼通常每日最多 2 条，出发前请核对 BC 省 Synopsis 对应湖泊规定。"
+                            : "Region 2 default is typically 2 kokanee/day; confirm lake-specific exceptions in the BC Synopsis."
+                          : language === "zh"
+                            ? "第 2 区湖泊鲈鱼与温水鱼通常无每日数量上限；带走前请确认该湖有无特殊规定。"
+                            : "Bass and panfish generally have no daily quota in Region 2 lakes; verify lake-specific notes before keeping."}
+                    </p>
+                  </div>
+                </div>
+                {lake?.specialRules && lake.specialRules.length > 0 && (
+                  <ul className="catch-lake-notes">
+                    {lake.specialRules.map((r) => <li key={r.en}>{r[language]}</li>)}
+                  </ul>
+                )}
+                <div className="catch-lake-length">
+                  <label className="catch-field">
+                    <span>{text.length}</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="1"
+                      max="199"
+                      step="0.5"
+                      value={length}
+                      onChange={(event) => setLength(event.target.value)}
+                      placeholder={language === "zh" ? "选填（厘米）" : "Optional (cm)"}
+                    />
+                  </label>
+                </div>
+                <div className="catch-log-actions">
+                  {savedNow ? (
+                    <p className="catch-log-saved">
+                      <Check size={15} />
+                      {savedNow.kept
+                        ? language === "zh" ? "已记入渔获日志（带走）" : "Saved to catch log (kept)"
+                        : language === "zh" ? "已记入渔获日志（放生）" : "Saved to catch log (released)"}
+                      <Link href="/log">{language === "zh" ? "查看日志" : "Open log"}</Link>
+                    </p>
+                  ) : (
+                    <>
+                      <button type="button" className="catch-save-kept" onClick={() => save(true)} disabled={saveState === "saving"}>
+                        {language === "zh" ? "记为带走" : "Log as kept"}
+                      </button>
+                      <button type="button" className="catch-save-released" onClick={() => save(false)} disabled={saveState === "saving"}>
+                        {language === "zh" ? "记为放生" : "Log as released"}
+                      </button>
+                    </>
+                  )}
+                </div>
+                <a className="catch-official-link" href={BC_SYNOPSIS_REGION2_URL} target="_blank" rel="noreferrer">
+                  {language === "zh" ? "查看 BC 省淡水法规原文" : "View BC Freshwater Regulations"}
+                  <ExternalLink size={13} />
+                </a>
+              </section>
+            )}
 
             {salmon && (
               <div className={`species-guide-wrap${guideOpen ? " is-open" : ""}`}>
@@ -851,7 +1142,7 @@ export default function CatchChecker({
           )}
 
           {/* Live Verdict Card */}
-          {species !== "other" && (
+          {speciesTab === "salmon" && species !== "other" && (
             <section
               className={`catch-verdict tone-${result ? verdictTone(result.verdict) : "idle"}`}
               aria-live="polite"

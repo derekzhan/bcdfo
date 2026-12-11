@@ -1,4 +1,5 @@
-import { salmonSpecies, type FinClip, type Salmon } from "./catch-check";
+import type { FinClip } from "./catch-check";
+import { loggableSpecies, type LoggableSpecies } from "./catch-log";
 
 // Ten characters, no i/l/o/0/1, so a code read off one phone can be typed on another.
 export const OWNER_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -8,7 +9,7 @@ export type LogRecord = {
   createdAt: string;
   region: string;
   spotId: string;
-  species: Salmon;
+  species: LoggableSpecies;
   fin?: FinClip;
   lengthCm?: number;
   kept: boolean;
@@ -46,7 +47,7 @@ export function parseLogRecord(body: unknown, knownSpot: (id: string) => { regio
   if (typeof record.createdAt !== "string" || !Number.isFinite(Date.parse(record.createdAt))) return null;
   const age = Date.now() - Date.parse(record.createdAt);
   if (age < -10 * 60_000 || age > 20 * 365 * 86_400_000) return null;
-  if (typeof record.species !== "string" || !salmonSpecies.includes(record.species as Salmon)) return null;
+  if (typeof record.species !== "string" || !loggableSpecies.includes(record.species as LoggableSpecies)) return null;
   if (typeof record.spotId !== "string" || !knownSpot(record.spotId)) return null;
   const spot = knownSpot(record.spotId)!;
   if (record.region !== spot.region) return null;
@@ -73,7 +74,7 @@ export function parseLogRecord(body: unknown, knownSpot: (id: string) => { regio
     createdAt: new Date(record.createdAt).toISOString(),
     region: spot.region,
     spotId: record.spotId,
-    species: record.species as Salmon,
+    species: record.species as LoggableSpecies,
     fin,
     lengthCm,
     kept: record.kept,

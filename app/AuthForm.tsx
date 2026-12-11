@@ -4,6 +4,7 @@ import { Eye, EyeOff, Languages, Waves } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import BrandLogo from "./BrandLogo";
 import { browserClient } from "./supabase/browser";
 import { useLanguage } from "./use-language";
 
@@ -13,7 +14,7 @@ type Notice = { tone: "error" | "ok"; text: string; source: "fields" | "server" 
 
 const copy = {
   zh: {
-    brand: "BC 三文鱼地图",
+    brand: "BC 钓鱼地图",
     loginTitle: "登录",
     signupTitle: "注册",
     forgotTitle: "忘记密码",
@@ -60,7 +61,7 @@ const copy = {
     back: "我的渔获",
   },
   en: {
-    brand: "BC Salmon Map",
+    brand: "BC Fishing Map",
     loginTitle: "Sign in",
     signupTitle: "Create account",
     forgotTitle: "Forgot password",
@@ -233,7 +234,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
     <main className="site-shell log-page">
       <header className="topbar">
         <Link className="brand-lockup" href="/">
-          <div className="brand-mark"><Waves size={21} /></div>
+          <div className="brand-mark"><BrandLogo size={26} /></div>
           <div className="brand-copy">
             <strong>{text.brand}</strong>
           </div>

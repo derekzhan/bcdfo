@@ -131,7 +131,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "alouette-upper",
     region: "2",
-    water: t("Alouette River and tributaries", "Alouette 河及其支流"),
+    water: t("Alouette River and tributaries", "Alouette River and tributaries"),
     area: t(
       "Upstream of the 216th Street bridge to a line between two fishing boundary signs at Allco Park",
       "从 216th Street 大桥向上游，至 Allco Park 两岸钓鱼边界标志之间的连线",
@@ -147,7 +147,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "alouette-lower",
     region: "2",
-    water: t("Alouette River and tributaries", "Alouette 河及其支流"),
+    water: t("Alouette River and tributaries", "Alouette River and tributaries"),
     area: t(
       "Downstream of the 216th Street bridge to the confluence of the Pitt River",
       "从 216th Street 大桥向下游，至与 Pitt River 的汇流处",
@@ -161,7 +161,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "north-alouette",
     region: "2",
-    water: t("Alouette River and tributaries", "Alouette 河及其支流"),
+    water: t("Alouette River and tributaries", "Alouette River and tributaries"),
     area: t("North Alouette and tributaries", "North Alouette 河及其支流"),
     coordinates: [49.2588, -122.601],
     rules: [
@@ -242,7 +242,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "chilliwack-vedder",
     region: "2",
-    water: t("Chilliwack/Vedder River (including Sumas River)", "Chilliwack／Vedder River（包括 Sumas River）"),
+    water: t("Chilliwack/Vedder River (including Sumas River)", "Chilliwack/Vedder River (including Sumas River)"),
     area: t(
       "From boundary signs 100 m downstream of the Chilliwack–Slesse confluence, downstream; includes Sumas River from Barrow Town Pump Station to boundary signs near the Fraser confluence",
       "从 Chilliwack River 与 Slesse Creek 汇流处下游 100 米的两岸边界标志开始向下游；并包括 Sumas River 从 Barrow Town Pump Station 至接近 Fraser River 汇流处边界标志的河段",
@@ -416,7 +416,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "nicomen",
     region: "2",
-    water: t("Nicomen (including Dewdney) Slough", "Nicomen Slough（包括 Dewdney Slough）"),
+    water: t("Nicomen (including Dewdney) Slough", "Nicomen (including Dewdney) Slough"),
     area: t("From the confluence of Siddle (Bell's) Creek downstream to the Fraser River", "从 Siddle（Bell's）Creek 汇流处向下游至 Fraser River"),
     coordinates: [49.169, -122.075],
     sourceAnchor: "nicomen",
@@ -428,7 +428,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "norrish",
     region: "2",
-    water: t("Norrish (Suicide) Creek", "Norrish（Suicide）Creek"),
+    water: t("Norrish (Suicide) Creek", "Norrish (Suicide) Creek"),
     area: t("Entire listed water", "该水域"),
     coordinates: [49.172778, -122.135278],
     rules: [
@@ -451,7 +451,7 @@ export const region2Spots: FishingSpot[] = [
   {
     id: "squamish",
     region: "2",
-    water: t("Squamish River (including Powerhouse Channel)", "Squamish River（包括 Powerhouse Channel）"),
+    water: t("Squamish River (including Powerhouse Channel)", "Squamish River (including Powerhouse Channel)"),
     area: t("Entire listed water", "该水域"),
     coordinates: [49.758, -123.141],
     rules: [
